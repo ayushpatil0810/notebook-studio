@@ -1,4 +1,5 @@
 export * from "./schema.js";
+export { sourcesRepo } from "./repositories/sources.js";
 export { notebooksRepo } from "./repositories/notebooks.js";
 export {
   createTenantDatabase,
