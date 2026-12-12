@@ -1,0 +1,69 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  commitlint:
+    runs-on: ubuntu-latest
+    env:
+      HUSKY: "0"
+      BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .node-version
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec commitlint --from "$BASE_SHA" --to "$HEAD_SHA"
+
+  gitleaks:
+    runs-on: ubuntu-latest
+    env:
+      BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Scan every commit introduced by the pull request
+        run: |
+          version=$(cat .gitleaks-version)
+          docker run --rm --workdir /repo --volume "$GITHUB_WORKSPACE:/repo:ro" \
+            --env GIT_CONFIG_COUNT=1 \
+            --env GIT_CONFIG_KEY_0=safe.directory \
+            --env GIT_CONFIG_VALUE_0=/repo \
+            "ghcr.io/gitleaks/gitleaks:v${version}" \
+            git --redact --log-opts="${BASE_SHA}..${HEAD_SHA}"
+
+  checks:
+    name: ${{ matrix.check }}
+    runs-on: ubuntu-latest
+    env:
+      HUSKY: "0"
+    strategy:
+      fail-fast: false
+      matrix:
+        check: [typecheck, lint, test]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .node-version
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - if: matrix.check == 'lint'
+        run: pnpm format:check
+      - run: pnpm ${{ matrix.check }}
