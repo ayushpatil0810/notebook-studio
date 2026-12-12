@@ -5,7 +5,7 @@ const migrating = process.argv.includes("migrate");
 
 export default defineConfig({
   dialect: "postgresql",
-  schema: "./src/schema.ts",
+  schema: ["./src/schema.ts", "./src/auth-schema.ts"],
   out: "./drizzle",
   ...(migrating
     ? {

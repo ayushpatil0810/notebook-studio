@@ -8,11 +8,13 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres_dev_password}
       DB_APP_PASSWORD: ${DB_APP_PASSWORD:-app_dev_password}
       DB_MIGRATOR_PASSWORD: ${DB_MIGRATOR_PASSWORD:-migrator_dev_password}
+      DB_AUTH_PASSWORD: ${DB_AUTH_PASSWORD:-auth_dev_password}
     ports:
       - "127.0.0.1:5432:5432"
     volumes:
       - postgres-data:/var/lib/postgresql/data
       - ./postgres/01-local-roles.sql:/docker-entrypoint-initdb.d/01-local-roles.sql:ro
+      - ./postgres/02-auth-role.sql:/docker-entrypoint-initdb.d/02-auth-role.sql:ro
     healthcheck:
       test:
         [

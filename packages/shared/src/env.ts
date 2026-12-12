@@ -49,6 +49,7 @@ const envSchema = z
       .enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"])
       .default("info"),
     DATABASE_URL: postgresUrl,
+    AUTH_DATABASE_URL: postgresUrl.optional(),
     DATABASE_MIGRATOR_URL: postgresUrl.optional(),
     REDIS_URL: redisUrl,
     BETTER_AUTH_SECRET: secret,

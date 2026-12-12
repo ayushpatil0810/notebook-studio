@@ -7,7 +7,7 @@ const postgresUrl = z
 
 export function databaseUrl(
   key: string,
-  role: "app_user" | "db_migrator",
+  role: "app_user" | "db_migrator" | "auth_runtime",
   value: string | undefined = process.env[key],
 ): string {
   const parsed = postgresUrl.safeParse(value);
