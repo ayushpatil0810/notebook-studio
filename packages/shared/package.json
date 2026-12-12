@@ -1,5 +1,19 @@
 {
   "name": "@repo/shared",
   "private": true,
-  "type": "module"
+  "type": "module",
+  "exports": {
+    ".": "./dist/index.js",
+    "./citations": "./dist/citations.js",
+    "./env": "./dist/env.js",
+    "./errors": "./dist/errors.js",
+    "./types": "./dist/types.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "zod": "^3.25.76"
+  }
 }
