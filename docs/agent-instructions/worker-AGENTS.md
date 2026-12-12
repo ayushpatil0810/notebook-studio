@@ -9,3 +9,4 @@ Long-running asynchronous BullMQ workers for document ingestion, Studio artifact
 3. **Temp Disk Hygiene:** All FFmpeg / audio scratch files MUST be created inside an isolated per-job temp directory and deleted inside a `finally {}` block.
 4. **Pre-TTS Gate:** NEVER call TTS synthesis until the Audio Overview script passes the Faithfulness Verifier gate (`docs/07-STUDIO-ARTIFACTS-AND-AUDIO.md`).
 5. **Metering:** Record token usage and `audio_seconds` in `usage_ledger` on every completed job.
+6. **Git commits.** Use the `worker` Conventional Commit scope (`<type>(worker): <imperative summary>`). Keep each commit atomic and pass the repository's green-tree checks, including affected worker tests, before committing.

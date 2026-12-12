@@ -5,7 +5,7 @@ This documentation package contains everything an **AI Coding Agent** (Claude Co
 ## How to Use With Your AI Coding Agent
 
 1. Extract `docs.zip` into the root of your new repository.
-2. Copy `docs/AGENTS.md` and `docs/CLAUDE.md` to your repository root (`./AGENTS.md`, `./CLAUDE.md`).
+2. Keep the [engineering guide](../AGENTS.md) and [Claude pointer](../CLAUDE.md) at the repository root. Follow the [documentation guide](./AGENTS.md) when editing files under `docs/`.
 3. Once your Turborepo monorepo is scaffolded (Phase 1), copy the scoped agent files into their corresponding packages:
    - `docs/agent-instructions/web-AGENTS.md` -> `apps/web/AGENTS.md`
    - `docs/agent-instructions/worker-AGENTS.md` -> `apps/worker/AGENTS.md`
@@ -19,8 +19,9 @@ This documentation package contains everything an **AI Coding Agent** (Claude Co
 
 | File | Purpose |
 |---|---|
-| `AGENTS.md` | Master instructions, non-negotiable security invariants, coding rules, and commands for AI Coding Agents |
-| `CLAUDE.md` | Compatibility pointer to `AGENTS.md` |
+| `../AGENTS.md` | Repository engineering guide, security invariants, Git protocol, and verification commands |
+| `AGENTS.md` | Scoped instructions for documentation changes |
+| `../CLAUDE.md` | Compatibility pointer to the repository engineering guide |
 | `00-PROJECT-OVERVIEW.md` | Product vision, functional requirements, user journeys, SLAs, and explicit non-goals |
 | `01-ARCHITECTURE.md` | Five-plane system architecture, data flows, monorepo layout, failure modes, and infrastructure map |
 | `02-TECH-STACK-AND-CONVENTIONS.md` | Exact package versions (2026), TypeScript strict config, error handling, and coding conventions |
