@@ -4,13 +4,14 @@
   "type": "module",
   "scripts": {
     "build": "next build",
-    "dev": "next dev",
+    "dev": "node --env-file-if-exists=../../.env node_modules/next/dist/bin/next dev",
     "lint": "eslint --max-warnings 0 .",
-    "start": "next start",
+    "start": "node --env-file-if-exists=../../.env node_modules/next/dist/bin/next start",
     "test": "vitest run --root ../.. --project web --passWithNoTests",
     "typecheck": "next typegen && tsc --noEmit"
   },
   "dependencies": {
+    "@repo/shared": "workspace:*",
     "next": "^16.5.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
