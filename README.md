@@ -28,3 +28,22 @@ docker compose -f infra/docker-compose.yml up -d && pnpm typecheck && pnpm lint 
 ```
 
 Follow the [Git workflow](AGENTS.md#6-git-workflow--atomic-commit-protocol) and [CI runbook](docs/12-DEPLOYMENT-AND-RUNBOOK.md#branch-protection-for-main) when contributing.
+
+## Database migrations and isolation tests
+
+Start Compose and set both PostgreSQL URLs from [`.env.example`](.env.example) in `.env`. Use `DATABASE_MIGRATOR_URL` for migrations and `DATABASE_URL` for application transactions.
+
+```sh
+pnpm --filter @repo/db db:migrate
+pnpm test:rls
+```
+
+For a Compose volume initialized during Phase 1, grant the migrator permission to create its migration schema and install pgcrypto once. Fresh volumes receive this grant during PostgreSQL initialization.
+
+```sh
+docker compose -f infra/docker-compose.yml exec -T postgres \
+  psql -X -v ON_ERROR_STOP=1 -U postgres -d notebook_studio \
+  -c 'GRANT CREATE ON DATABASE notebook_studio TO db_migrator;'
+```
+
+The isolation suite creates and cleans up synthetic tenants. For a dedicated non-loopback test instance, set `RLS_TEST_DATABASE_URL` and `RLS_TEST_DATABASE_MIGRATOR_URL` to its app and migrator connections.
