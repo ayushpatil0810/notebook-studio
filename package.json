@@ -13,7 +13,7 @@
     "format:check": "prettier --check .",
     "lint": "eslint --max-warnings 0 .",
     "prepare": "husky",
-    "test": "vitest run",
+    "test": "turbo run build --filter=@repo/db... && vitest run",
     "test:rls": "pnpm --filter @repo/db db:verify-rls",
     "typecheck": "turbo run typecheck"
   },

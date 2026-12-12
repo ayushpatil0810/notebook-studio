@@ -7,17 +7,22 @@
     "dev": "node --env-file-if-exists=../../.env node_modules/next/dist/bin/next dev",
     "lint": "eslint --max-warnings 0 .",
     "start": "node --env-file-if-exists=../../.env node_modules/next/dist/bin/next start",
-    "test": "vitest run --root ../.. --project web --passWithNoTests",
+    "test": "pnpm --filter @repo/db... build && vitest run --root ../.. --project web",
     "typecheck": "next typegen && tsc --noEmit"
   },
   "dependencies": {
+    "@better-auth/drizzle-adapter": "~1.7.30",
+    "@repo/db": "workspace:*",
     "@repo/shared": "workspace:*",
+    "better-auth": "~1.7.30",
+    "drizzle-orm": "~0.45.2",
     "next": "^16.5.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
     "@types/react": "^19.0.0",
-    "@types/react-dom": "^19.0.0"
+    "@types/react-dom": "^19.0.0",
+    "postgres": "^3.4.7"
   }
 }
