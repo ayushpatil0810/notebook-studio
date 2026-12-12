@@ -37,4 +37,13 @@ describe("workspace boundaries", () => {
       lintIn("packages/security", 'export * from "../../shared/src/env.mjs";'),
     ).toMatchObject([{ messageId: "relative" }]);
   });
+
+  test("applies the same rules to Next.js and static template imports", () => {
+    expect(lintIn("packages/shared", 'import "next/server";')).toMatchObject([
+      { messageId: "next" },
+    ]);
+    expect(lintIn("apps/worker", "import(`@repo/web`);")).toMatchObject([
+      { messageId: "forbidden" },
+    ]);
+  });
 });

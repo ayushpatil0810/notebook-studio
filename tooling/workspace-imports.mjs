@@ -23,6 +23,7 @@ export const workspaceImports = {
     messages: {
       forbidden: "@repo/{{from}} cannot import @repo/{{to}}.",
       relative: "Import @repo/{{to}} through its package entry point.",
+      next: "@repo/shared cannot import Next.js.",
     },
   },
   create(context) {
@@ -30,8 +31,22 @@ export const workspaceImports = {
     if (!workspace || !Object.hasOwn(dependencies, workspace)) return {};
 
     function checkSource(source) {
-      const specifier = source?.type === "Literal" ? source.value : undefined;
+      let specifier = source?.type === "Literal" ? source.value : undefined;
+      if (
+        source?.type === "TemplateLiteral" &&
+        source.expressions.length === 0
+      ) {
+        specifier = source.quasis[0]?.value.cooked;
+      }
       if (typeof specifier !== "string") return;
+
+      if (
+        workspace === "shared" &&
+        (specifier === "next" || specifier.startsWith("next/"))
+      ) {
+        context.report({ node: source, messageId: "next" });
+        return;
+      }
 
       if (specifier.startsWith("@repo/")) {
         const target = specifier.split("/")[1];
