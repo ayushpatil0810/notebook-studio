@@ -7,6 +7,7 @@
     "./citations": "./dist/citations.js",
     "./env": "./dist/env.js",
     "./errors": "./dist/errors.js",
+    "./ingestion": "./dist/ingestion.js",
     "./types": "./dist/types.js"
   },
   "scripts": {
