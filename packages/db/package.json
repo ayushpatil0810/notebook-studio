@@ -3,13 +3,14 @@
   "private": true,
   "type": "module",
   "exports": {
+    ".": "./dist/index.js",
     "./schema": "./dist/schema.js"
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "node --env-file-if-exists=../../.env node_modules/drizzle-kit/bin.cjs migrate",
-    "db:verify-rls": "node --env-file-if-exists=../../.env ../../node_modules/vitest/vitest.mjs run --config vitest.rls.config.ts",
+    "db:verify-rls": "pnpm --filter @repo/shared build && node --env-file-if-exists=../../.env ../../node_modules/vitest/vitest.mjs run --config vitest.rls.config.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
