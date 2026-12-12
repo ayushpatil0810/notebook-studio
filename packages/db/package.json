@@ -7,10 +7,18 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "node --env-file-if-exists=../../.env node_modules/drizzle-kit/bin.cjs migrate",
+    "db:verify-rls": "node --env-file-if-exists=../../.env ../../node_modules/vitest/vitest.mjs run --config vitest.rls.config.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@repo/shared": "workspace:*",
-    "drizzle-orm": "~0.44.7"
+    "drizzle-orm": "~0.44.7",
+    "postgres": "^3.4.7",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "drizzle-kit": "~0.31.10"
   }
 }

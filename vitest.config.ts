@@ -1,5 +1,5 @@
 import { posix } from "node:path";
-import { defineConfig } from "vitest/config";
+import { configDefaults, defineConfig } from "vitest/config";
 
 const workspaceProjects = [
   "apps/web",
@@ -18,6 +18,11 @@ export default defineConfig({
         test: {
           name: posix.basename(workspace),
           include: [`${workspace}/**/*.test.{ts,tsx}`],
+          exclude: [
+            ...configDefaults.exclude,
+            "packages/db/tests/rls-isolation.test.ts",
+            "packages/db/tests/**/*.integration.test.ts",
+          ],
         },
       })),
     ],
