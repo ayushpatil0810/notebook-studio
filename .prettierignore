@@ -1,0 +1,6 @@
+# Existing specifications retain their authored layout.
+AGENTS.md
+CLAUDE.md
+docs/
+**/AGENTS.md
+pnpm-lock.yaml
