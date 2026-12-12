@@ -1,5 +1,9 @@
 export * from "./schema.js";
 export {
+  dispatchRepo,
+  workspaceTokenQuota,
+} from "./repositories/dispatches.js";
+export {
   hybridSearchChunks,
   type HybridSearchChunk,
   type HybridSearchInput,
