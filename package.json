@@ -12,13 +12,18 @@
     "dev": "turbo run dev",
     "format:check": "prettier --check .",
     "lint": "eslint --max-warnings 0 .",
+    "prepare": "husky",
     "test": "vitest run",
     "typecheck": "turbo run typecheck"
   },
   "devDependencies": {
+    "@commitlint/cli": "^20.2.0",
+    "@commitlint/config-conventional": "^20.2.0",
     "@eslint/js": "^10.0.1",
     "@types/node": "^22.0.0",
     "eslint": "^10.17.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^16.2.7",
     "prettier": "^3.6.2",
     "turbo": "^2.5.0",
     "typescript": "~5.9.3",
