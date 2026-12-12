@@ -90,3 +90,27 @@ export class AppError extends Error {
 - Always attach `{ requestId, tenantId, userId, notebookId }` via child logger.
 - Configure `pino` redaction paths: `["req.headers.authorization", "req.headers.cookie", "*.apiKey", "*.password", "*.token"]`.
 - Never log raw `extractedMarkdown` or raw user chat prompts in production info logs; log `charLength`, `tokenCount`, and SHA-256 fingerprint instead.
+
+## 5. Git & Commit Tooling
+
+The [repository Git protocol](../AGENTS.md#6-git-workflow--atomic-commit-protocol) applies to every commit. Install and configure the tools at the workspace root in Phase 1.
+
+| Tool | Required enforcement |
+|---|---|
+| `husky` | Install the repository hooks through the root `prepare` script. Keep `pre-commit` and `commit-msg` hooks in version control. |
+| `lint-staged` | Run `pnpm exec lint-staged` from `pre-commit`. Use `prettier --check` on supported staged files and `eslint` on staged source files covered by its config. Check the staged snapshot in place. |
+| `@commitlint/cli` and `@commitlint/config-conventional` | Run `pnpm exec commitlint --edit "$1"` from `commit-msg`. Extend the Conventional Commits config and share the same root config with CI. |
+| `gitleaks` | Run `gitleaks git --staged --redact` from `pre-commit` after `lint-staged`, so the scanner sees the final staged content. A finding or scanner failure blocks the commit. Use the same pinned scanner version in local development and CI. |
+
+Set `defaultIgnores: false` in the commitlint config. Require the exact `<type>(<scope>): <imperative summary>` structure with one scope, a non-empty summary, a lowercase header of at most 72 characters, and no trailing period. Use `type-enum`, `scope-enum`, and `scope-empty` for the allowlists and scope requirement. Add an exact header structure rule to reject compound scopes and alternate syntax. Keep the `BREAKING CHANGE:` footer available for schema and API changes. [Commitlint configuration](https://commitlint.js.org/reference/configuration.html) · [Commitlint rules](https://commitlint.js.org/reference/rules.html)
+
+- Allowed types are `feat`, `fix`, `refactor`, `test`, `docs`, `chore`, `ci`, `perf`, `build`, and `revert`.
+- Allowed scopes are `web`, `worker`, `db`, `ai`, `security`, `shared`, `evals`, `infra`, `docs`, `deps`, and `repo`.
+
+Use the [PR checks in the deployment runbook](./12-DEPLOYMENT-AND-RUNBOOK.md#4-cicd-pipeline-githubworkflowsciyml) to lint commit messages and scan all commits introduced by a PR. Review each commit for a single logical change, an imperative summary, and a body that explains the motivation when the change is non-trivial.
+
+| Good header | Bad header | Reason to reject the bad header |
+|---|---|---|
+| `feat(db): add force rls policies for tenant-scoped tables` | `feat(database): add force rls policies` | `database` is outside the scope allowlist. |
+| `test(db): verify zero cross-tenant leakage in hybrid search` | `test(db): Verify hybrid search.` | The header contains uppercase text and ends with a period. |
+| `fix(web): require a session for notebook events` | `fix(web): secure notebook events and reformat studio` | It combines an endpoint fix with unrelated formatting. |
