@@ -46,14 +46,24 @@ CMD ["node", "apps/worker/dist/index.js"]
 
 1. **PR Checks (Required):**
    - `pnpm install --frozen-lockfile`
+   - `commitlint` checks every commit introduced by the PR using the [root commitlint rules](./02-TECH-STACK-AND-CONVENTIONS.md#5-git--commit-tooling). Fetch PR base and head history with `fetch-depth: 0` and run `pnpm exec commitlint --from "$BASE_SHA" --to "$HEAD_SHA"` with the pull request's base and head SHAs.
+   - `gitleaks` scans the same history with `gitleaks git --redact --log-opts="$BASE_SHA..$HEAD_SHA"`. Scan each introduced commit so a credential added and later removed still fails CI. Treat scanner errors as failures. [Gitleaks Git history scanning](https://github.com/gitleaks/gitleaks#git)
    - `pnpm typecheck`
    - `pnpm lint`
    - `pnpm test` (unit tests)
    - `pnpm test:rls` (against ephemeral `pgvector/pgvector:pg16` GitHub Service container)
-   - `pnpm eval:security` (Promptfoo injection/exfil/citation suite on PRs modifying `packages/ai` or `docs/prompts`)
+   - `pnpm eval:security` (Promptfoo injection, exfiltration, and citation checks on PRs modifying prompts, guardrails, or retrieval, including relevant changes in `packages/ai`, `packages/db`, and `docs/prompts`)
 2. **Release Pipeline (`main`):**
    - Run `drizzle-kit migrate` using `DATABASE_MIGRATOR_URL`.
    - Build & push worker image; deploy `apps/web` and `apps/worker` with rolling health checks (`/api/health`).
+
+Start the PR workflow in Phase 1 with the Git checks and workspace typecheck, lint, and test jobs. Add the RLS job as a required check when Phase 2 introduces the isolation suite. Add the security eval check with the chat harness in Phase 5 and extend the workflow for production deployment and grounding evaluations in Phase 8.
+
+### Branch protection for `main`
+
+- Require a pull request before merging and enforce the protection for administrators. Block direct pushes and disable force-pushes to `main`.
+- Require passing PR status checks for commitlint, gitleaks, typecheck, lint, and unit tests. Require `pnpm test:rls` as soon as the isolation suite is available in Phase 2. Require the branch to be up to date with `main` before merging. Keep applicable security evals in the required CI gate.
+- Require linear history. Enable rebase and squash merging and disable merge commits. Use rebase merge for PRs with multiple distinct changes. Use squash merge only for a PR that represents one logical change, and check its final commit message against the [repository Git protocol](../AGENTS.md#6-git-workflow--atomic-commit-protocol). [GitHub branch protection settings](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches)
 
 ## 5. Production Launch Checklist
 
