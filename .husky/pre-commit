@@ -1,0 +1,13 @@
+if [ "$(git branch --show-current)" = main ]; then
+  echo "Commit on a focused task branch and open a pull request for main." >&2
+  exit 1
+fi
+
+expected_version=$(cat .gitleaks-version)
+if ! command -v gitleaks >/dev/null 2>&1 || [ "$(gitleaks version)" != "$expected_version" ]; then
+  echo "Install Gitleaks v$expected_version and make it available on PATH." >&2
+  exit 1
+fi
+
+pnpm exec lint-staged
+gitleaks git --staged --redact
