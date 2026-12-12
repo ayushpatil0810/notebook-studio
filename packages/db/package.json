@@ -1,5 +1,16 @@
 {
   "name": "@repo/db",
   "private": true,
-  "type": "module"
+  "type": "module",
+  "exports": {
+    "./schema": "./dist/schema.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@repo/shared": "workspace:*",
+    "drizzle-orm": "~0.44.7"
+  }
 }
