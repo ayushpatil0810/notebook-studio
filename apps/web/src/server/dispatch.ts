@@ -1,0 +1,76 @@
+import { dispatchRepo, withTenant } from "@repo/db";
+import { AppError } from "@repo/shared/errors";
+import {
+  dispatchSchema,
+  INGESTION_QUEUE,
+  type NotebookDispatch,
+} from "@repo/shared/ingestion";
+import { Queue } from "bullmq";
+import { appLogger } from "./logger.js";
+import { redisClient } from "./redis.js";
+import { objectStorage } from "./storage.js";
+
+type QueuedJob = Exclude<NotebookDispatch, { name: "delete-source" }>;
+let queue: Queue<QueuedJob["data"], unknown, QueuedJob["name"]> | undefined;
+
+export function ingestionQueue() {
+  if (!queue) {
+    queue = new Queue<QueuedJob["data"], unknown, QueuedJob["name"]>(
+      INGESTION_QUEUE,
+      { connection: redisClient() },
+    );
+    queue.on("error", () =>
+      appLogger().warn(
+        { service: "ingestion-queue" },
+        "Queue connection error",
+      ),
+    );
+  }
+  return queue;
+}
+
+export function dispatchKey(name: NotebookDispatch["name"], id: string) {
+  return `${name}-${id}`;
+}
+
+export async function deliverDispatch(
+  tenantId: string,
+  notebookId: string,
+  key: string,
+) {
+  const entry = await withTenant(tenantId, (tx) => dispatchRepo.get(tx, key));
+  if (!entry)
+    throw new AppError(
+      "NOT_FOUND",
+      "The requested operation was not found.",
+      404,
+    );
+
+  const job = dispatchSchema.parse(entry.payload);
+  if (job.data.notebookId !== notebookId || job.data.tenantId !== tenantId) {
+    throw new AppError(
+      "NOT_FOUND",
+      "The requested operation was not found.",
+      404,
+    );
+  }
+  if (entry.completedAt) return;
+
+  try {
+    if (job.name === "delete-source") {
+      await Promise.all([
+        objectStorage().deleteObject("quarantine", job.data),
+        objectStorage().deleteObject("verified", job.data),
+      ]);
+    } else {
+      await ingestionQueue().add(job.name, job.data, { jobId: key });
+    }
+  } catch {
+    throw new AppError(
+      "PROVIDER_UNAVAILABLE",
+      "Handoff is temporarily unavailable. Retry this operation.",
+      503,
+    );
+  }
+  await withTenant(tenantId, (tx) => dispatchRepo.complete(tx, key));
+}
