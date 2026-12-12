@@ -73,6 +73,7 @@ jobs:
     env:
       HUSKY: "0"
       DATABASE_URL: postgresql://app_user:app_dev_password@127.0.0.1:5432/notebook_studio
+      AUTH_DATABASE_URL: postgresql://auth_runtime:auth_dev_password@127.0.0.1:5432/notebook_studio
       DATABASE_MIGRATOR_URL: postgresql://db_migrator:migrator_dev_password@127.0.0.1:5432/notebook_studio
     services:
       postgres:
@@ -101,8 +102,10 @@ jobs:
           POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
           DB_APP_PASSWORD: app_dev_password
           DB_MIGRATOR_PASSWORD: migrator_dev_password
+          DB_AUTH_PASSWORD: auth_dev_password
         run: |
-          docker exec -i --env DB_APP_PASSWORD --env DB_MIGRATOR_PASSWORD "$POSTGRES_CONTAINER" \
-            psql -X -v ON_ERROR_STOP=1 -U postgres -d notebook_studio < infra/postgres/01-local-roles.sql
+          cat infra/postgres/01-local-roles.sql infra/postgres/02-auth-role.sql |
+            docker exec -i --env DB_APP_PASSWORD --env DB_MIGRATOR_PASSWORD --env DB_AUTH_PASSWORD "$POSTGRES_CONTAINER" \
+              psql -X -v ON_ERROR_STOP=1 -U postgres -d notebook_studio
       - run: pnpm --filter @repo/db db:migrate
       - run: pnpm test:rls

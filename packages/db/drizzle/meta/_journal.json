@@ -15,6 +15,20 @@
       "when": 1797111627492,
       "tag": "0001_extensions_and_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797112987985,
+      "tag": "0002_auth_identity",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797112989249,
+      "tag": "0003_auth_identity_policies",
+      "breakpoints": true
     }
   ]
 }

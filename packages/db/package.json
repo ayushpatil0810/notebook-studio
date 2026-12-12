@@ -4,6 +4,7 @@
   "type": "module",
   "exports": {
     ".": "./dist/index.js",
+    "./auth": "./dist/auth-database.js",
     "./schema": "./dist/schema.js"
   },
   "scripts": {
@@ -15,7 +16,7 @@
   },
   "dependencies": {
     "@repo/shared": "workspace:*",
-    "drizzle-orm": "~0.44.7",
+    "drizzle-orm": "~0.45.2",
     "postgres": "^3.4.7",
     "zod": "^3.25.76"
   },
