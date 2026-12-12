@@ -23,8 +23,27 @@ import type {
   SourceStatus,
   SourceType,
 } from "@repo/shared/types";
+import type { NotebookDispatch } from "@repo/shared/ingestion";
 
 export const EMBEDDING_DIMENSIONS = 1536;
+
+export const notebookDispatches = pgTable(
+  "notebook_dispatches",
+  {
+    tenantId: uuid("tenant_id")
+      .notNull()
+      .references(() => tenants.id, { onDelete: "cascade" }),
+    key: text("key").notNull(),
+    payload: jsonb("payload").$type<NotebookDispatch>().notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    completedAt: timestamp("completed_at", { withTimezone: true }),
+  },
+  (table) => [
+    unique("notebook_dispatches_tenant_key").on(table.tenantId, table.key),
+  ],
+);
 
 const tsvector = customType<{ data: string }>({ dataType: () => "tsvector" });
 

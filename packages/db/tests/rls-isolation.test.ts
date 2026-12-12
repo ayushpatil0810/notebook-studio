@@ -44,6 +44,7 @@ describe("PostgreSQL tenant isolation", () => {
       "artifacts",
       "context_caches",
       "messages",
+      "notebook_dispatches",
       "notebooks",
       "source_chunks",
       "sources",
