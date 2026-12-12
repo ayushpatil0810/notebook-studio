@@ -8,3 +8,4 @@ Database schema, migrations, Row-Level Security policies, and hybrid search SQL 
 2. **Transaction-Scoped Config:** Always use `set_config('app.current_tenant_id', tenantId, true)` (transaction-local) inside `withTenant()` for PgBouncer compatibility.
 3. **Vector + FTS Indexes:** Maintain HNSW (`vector_cosine_ops`) on `source_chunks.embedding` and GIN on `source_chunks.fts`. Use `SET LOCAL hnsw.iterative_scan = strict_order;` on filtered vector searches.
 4. **Verification:** Every schema or query change MUST pass `pnpm --filter @repo/db db:migrate && pnpm test:rls`.
+5. **Git commits.** Use the `db` Conventional Commit scope (`<type>(db): <imperative summary>`). Keep each commit atomic and pass the repository's green-tree checks and the applicable migration and RLS checks before committing.
