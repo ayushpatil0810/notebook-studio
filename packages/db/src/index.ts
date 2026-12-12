@@ -1,4 +1,5 @@
 export * from "./schema.js";
+export { usageRepo } from "./repositories/usage.js";
 export { artifactsRepo } from "./repositories/artifacts.js";
 export { messagesRepo } from "./repositories/messages.js";
 export { chunksRepo } from "./repositories/chunks.js";
