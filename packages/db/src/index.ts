@@ -1,4 +1,9 @@
 export * from "./schema.js";
+export {
+  hybridSearchChunks,
+  type HybridSearchChunk,
+  type HybridSearchInput,
+} from "./hybrid-search.js";
 export { usageRepo } from "./repositories/usage.js";
 export { artifactsRepo } from "./repositories/artifacts.js";
 export { messagesRepo } from "./repositories/messages.js";
