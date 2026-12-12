@@ -1,3 +1,4 @@
+import { createHash, randomUUID } from "node:crypto";
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import {
   authSchema,
@@ -9,6 +10,7 @@ import { betterAuth } from "better-auth/minimal";
 import { bearer, organization } from "better-auth/plugins";
 import { and, eq } from "drizzle-orm";
 import { webEnv } from "./env.js";
+import { applyRateLimit } from "./rate-limit.js";
 
 let identity: ReturnType<typeof createAuthDatabase> | undefined;
 
@@ -32,6 +34,26 @@ function authFor(tx: AuthTransaction) {
     secret: env.BETTER_AUTH_SECRET,
     trustedOrigins: [new URL(env.APP_URL).origin],
     logger: { disabled: true },
+    rateLimit: {
+      enabled: env.NODE_ENV !== "test",
+      customStorage: {
+        async consume(key, rule) {
+          const digest = createHash("sha256").update(key).digest("hex");
+          const result = await applyRateLimit(
+            `auth:${digest}`,
+            randomUUID(),
+            rule.max,
+            rule.window * 1000,
+          );
+          return {
+            allowed: result.allowed,
+            retryAfter: result.allowed
+              ? null
+              : Math.max(1, result.resetAt - Math.floor(Date.now() / 1000)),
+          };
+        },
+      },
+    },
     emailAndPassword: { enabled: true, minPasswordLength: 12 },
     ...(google ? { socialProviders: { google } } : {}),
     advanced: { database: { generateId: "uuid" } },
