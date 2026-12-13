@@ -8,6 +8,7 @@
     "./guardrails": "./dist/middleware/guardrails.js",
     "./hybrid-context": "./dist/hybrid-context.js",
     "./models": "./dist/models.js",
+    "./studio-artifacts": "./dist/studio-artifacts.js",
     "./source-models": "./dist/source-models.js"
   },
   "scripts": {
