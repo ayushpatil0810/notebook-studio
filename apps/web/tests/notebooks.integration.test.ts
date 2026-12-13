@@ -1,12 +1,12 @@
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
-import { GET as list, POST as create } from "../app/api/notebooks/route.js";
+import { GET as list, POST as create } from "../app/api/notebooks/route";
 import {
   DELETE as remove,
   GET as detail,
   PATCH as update,
-} from "../app/api/notebooks/[id]/route.js";
-import { dispatchKey, ingestionQueue } from "@web/server/dispatch.js";
-import { configureLiveWeb, liveEnabled, liveRequest } from "./live-fixtures.js";
+} from "../app/api/notebooks/[id]/route";
+import { dispatchKey, ingestionQueue } from "@web/server/dispatch";
+import { configureLiveWeb, liveEnabled, liveRequest } from "./live-fixtures";
 
 describe.skipIf(!liveEnabled)("notebook API", () => {
   let fixture: ReturnType<typeof configureLiveWeb>;

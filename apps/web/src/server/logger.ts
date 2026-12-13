@@ -1,5 +1,5 @@
 import pino, { type Logger } from "pino";
-import { webEnv } from "./env.js";
+import { webEnv } from "./env";
 
 let logger: Logger | undefined;
 

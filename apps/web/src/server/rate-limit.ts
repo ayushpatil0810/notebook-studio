@@ -1,6 +1,6 @@
 import { AppError } from "@repo/shared/errors";
 import { z } from "zod";
-import { redisClient } from "./redis.js";
+import { redisClient } from "./redis";
 
 export const API_LIMIT = 120;
 const WINDOW_MS = 60_000;

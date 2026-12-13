@@ -1,10 +1,10 @@
 import { sourcesRepo, withTenant } from "@repo/db";
-import { dispatchKey, ingestionQueue } from "@web/server/dispatch.js";
-import { objectStorage } from "@web/server/storage.js";
+import { dispatchKey, ingestionQueue } from "@web/server/dispatch";
+import { objectStorage } from "@web/server/storage";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
-import { POST as commit } from "../app/api/notebooks/[id]/sources/[sourceId]/commit/route.js";
-import { configureLiveWeb, liveEnabled, liveRequest } from "./live-fixtures.js";
-import { createUpload } from "./upload-fixtures.js";
+import { POST as commit } from "../app/api/notebooks/[id]/sources/[sourceId]/commit/route";
+import { configureLiveWeb, liveEnabled, liveRequest } from "./live-fixtures";
+import { createUpload } from "./upload-fixtures";
 
 describe.skipIf(!liveEnabled)("source commit route", () => {
   let fixture: ReturnType<typeof configureLiveWeb>;

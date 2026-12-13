@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
-import { objectStorage } from "@web/server/storage.js";
-import { configureLiveWeb, liveEnabled } from "./live-fixtures.js";
+import { objectStorage } from "@web/server/storage";
+import { configureLiveWeb, liveEnabled } from "./live-fixtures";
 
 describe.skipIf(!liveEnabled)("S3-compatible storage", () => {
   let fixture: ReturnType<typeof configureLiveWeb>;

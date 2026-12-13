@@ -1,6 +1,6 @@
 import { Redis } from "ioredis";
-import { webEnv } from "./env.js";
-import { appLogger } from "./logger.js";
+import { webEnv } from "./env";
+import { appLogger } from "./logger";
 
 export function createRedis() {
   const redis = new Redis(webEnv().REDIS_URL, {

@@ -10,7 +10,7 @@ import {
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { AppError } from "@repo/shared/errors";
 import { sourceObjectKey, type SourceObject } from "@repo/shared/ingestion";
-import { webEnv } from "./env.js";
+import { webEnv } from "./env";
 
 const UPLOAD_SECONDS = 600;
 const READ_SECONDS = 300;

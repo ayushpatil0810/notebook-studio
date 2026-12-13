@@ -1,9 +1,9 @@
 import { sourcesRepo, withTenant } from "@repo/db";
 import { AppError } from "@repo/shared/errors";
 import { sourceObjectKey } from "@repo/shared/ingestion";
-import { handleApi } from "@web/server/api.js";
-import { sourceRef, type SourceContext } from "@web/server/sources.js";
-import { objectStorage } from "@web/server/storage.js";
+import { handleApi } from "@web/server/api";
+import { sourceRef, type SourceContext } from "@web/server/sources";
+import { objectStorage } from "@web/server/storage";
 
 export function GET(request: Request, context: SourceContext) {
   return handleApi(request, "sources.file-url", async ({ tenantId }) => {

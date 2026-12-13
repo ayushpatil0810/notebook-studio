@@ -1,15 +1,11 @@
 import { dispatchRepo, sourcesRepo, withTenant } from "@repo/db";
 import { AppError } from "@repo/shared/errors";
 import { sourceObjectKey } from "@repo/shared/ingestion";
-import { handleApi } from "@web/server/api.js";
-import { readJson } from "@web/server/api-input.js";
-import { deliverDispatch, dispatchKey } from "@web/server/dispatch.js";
-import {
-  lockSource,
-  sourceRef,
-  type SourceContext,
-} from "@web/server/sources.js";
-import { objectStorage } from "@web/server/storage.js";
+import { handleApi } from "@web/server/api";
+import { readJson } from "@web/server/api-input";
+import { deliverDispatch, dispatchKey } from "@web/server/dispatch";
+import { lockSource, sourceRef, type SourceContext } from "@web/server/sources";
+import { objectStorage } from "@web/server/storage";
 import { z } from "zod";
 
 export function POST(request: Request, context: SourceContext) {

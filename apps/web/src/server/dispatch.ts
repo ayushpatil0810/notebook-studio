@@ -6,9 +6,9 @@ import {
   type NotebookDispatch,
 } from "@repo/shared/ingestion";
 import { Queue } from "bullmq";
-import { appLogger } from "./logger.js";
-import { redisClient } from "./redis.js";
-import { objectStorage } from "./storage.js";
+import { appLogger } from "./logger";
+import { redisClient } from "./redis";
+import { objectStorage } from "./storage";
 
 type QueuedJob = Exclude<NotebookDispatch, { name: "delete-source" }>;
 let queue: Queue<QueuedJob["data"], unknown, QueuedJob["name"]> | undefined;

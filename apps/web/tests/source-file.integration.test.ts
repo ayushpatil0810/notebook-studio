@@ -6,13 +6,13 @@ import {
   withTenant,
 } from "@repo/db";
 import { sourceObjectKey } from "@repo/shared/ingestion";
-import { objectStorage } from "@web/server/storage.js";
+import { objectStorage } from "@web/server/storage";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
-import { DELETE as remove } from "../app/api/notebooks/[id]/sources/[sourceId]/route.js";
-import { GET as fileUrl } from "../app/api/notebooks/[id]/sources/[sourceId]/file-url/route.js";
-import { configureLiveWeb, liveEnabled, liveRequest } from "./live-fixtures.js";
-import { createUpload } from "./upload-fixtures.js";
+import { DELETE as remove } from "../app/api/notebooks/[id]/sources/[sourceId]/route";
+import { GET as fileUrl } from "../app/api/notebooks/[id]/sources/[sourceId]/file-url/route";
+import { configureLiveWeb, liveEnabled, liveRequest } from "./live-fixtures";
+import { createUpload } from "./upload-fixtures";
 
 describe.skipIf(!liveEnabled)("source file access and deletion", () => {
   let fixture: ReturnType<typeof configureLiveWeb>;

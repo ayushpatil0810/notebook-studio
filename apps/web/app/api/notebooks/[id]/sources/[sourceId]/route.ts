@@ -6,13 +6,9 @@ import {
   sourcesRepo,
   withTenant,
 } from "@repo/db";
-import { handleApi } from "@web/server/api.js";
-import { deliverDispatch, dispatchKey } from "@web/server/dispatch.js";
-import {
-  lockSource,
-  sourceRef,
-  type SourceContext,
-} from "@web/server/sources.js";
+import { handleApi } from "@web/server/api";
+import { deliverDispatch, dispatchKey } from "@web/server/dispatch";
+import { lockSource, sourceRef, type SourceContext } from "@web/server/sources";
 import { and, eq, sql } from "drizzle-orm";
 
 export function DELETE(request: Request, context: SourceContext) {

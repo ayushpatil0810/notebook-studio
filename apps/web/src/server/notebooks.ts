@@ -1,7 +1,7 @@
 import { notebooksRepo, type DbTransaction, type notebooks } from "@repo/db";
 import { AppError } from "@repo/shared/errors";
 import { z } from "zod";
-import { parseInput } from "./api-input.js";
+import { parseInput } from "./api-input";
 
 const title = z.string().trim().min(1).max(120);
 const description = z.string().max(4_096).nullable();

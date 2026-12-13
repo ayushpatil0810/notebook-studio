@@ -1,7 +1,7 @@
 import { notebooksRepo, withTenant } from "@repo/db";
-import { handleApi } from "@web/server/api.js";
-import { readJson } from "@web/server/api-input.js";
-import { notebookCreate, publicNotebook } from "@web/server/notebooks.js";
+import { handleApi } from "@web/server/api";
+import { readJson } from "@web/server/api-input";
+import { notebookCreate, publicNotebook } from "@web/server/notebooks";
 
 export function GET(request: Request) {
   return handleApi(request, "notebooks.list", async ({ tenantId, userId }) => {
