@@ -25,10 +25,10 @@ import {
   type DocumentScanner,
 } from "@repo/security/sanitizer";
 import { AppError } from "@repo/shared/errors";
+import { noteArtifactSchema } from "@repo/shared/artifact-schemas";
 import { sourceObjectKey, type SourceObject } from "@repo/shared/ingestion";
 import type { SourceStatus } from "@repo/shared/types";
 import { and, eq, sql } from "drizzle-orm";
-import { z } from "zod";
 import { assembleDocument, markdownPassages } from "./document.js";
 import type { createDocumentParser } from "./document-parsers.js";
 import type {
@@ -57,7 +57,7 @@ interface Dependencies {
   audit: (event: string, ref: SourceObject) => void;
 }
 type IngestRef = SourceObject & { uploadETag?: string | undefined };
-const notePayload = z.object({ markdown: z.string().min(1) });
+const notePayload = noteArtifactSchema.pick({ markdown: true }).strip();
 
 function invalid(message: string) {
   return new AppError("VALIDATION_ERROR", message, 422);
@@ -185,7 +185,7 @@ export function createIngestionHandlers(deps: Dependencies) {
         : deps.youtube(source.originalUrl, title);
     }
     let markdown = source.extractedMarkdown;
-    if (source.type === "note" && source.originArtifactId) {
+    if (!markdown && source.type === "note" && source.originArtifactId) {
       const artifactId = source.originArtifactId;
       const artifact = await deps.withTenant(ref.tenantId, (tx) =>
         artifactsRepo.findById(tx, ref.notebookId, artifactId),
