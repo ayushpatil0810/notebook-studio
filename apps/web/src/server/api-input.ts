@@ -16,6 +16,7 @@ export function parseInput<T>(schema: z.ZodType<T>, value: unknown): T {
 export async function readJson<T>(
   request: Request,
   schema: z.ZodType<T>,
+  maxBytes = MAX_JSON_BYTES,
 ): Promise<T> {
   if (
     request.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase() !==
@@ -39,7 +40,7 @@ export async function readJson<T>(
       const chunk = await reader.read();
       if (chunk.done) break;
       total += chunk.value.byteLength;
-      if (total > MAX_JSON_BYTES) {
+      if (total > maxBytes) {
         await reader.cancel();
         throw new AppError(
           "VALIDATION_ERROR",
