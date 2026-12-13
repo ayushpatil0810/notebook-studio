@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./magic-bytes": "./dist/magic-bytes.js"
+    "./magic-bytes": "./dist/magic-bytes.js",
+    "./ssrf": "./dist/ssrf.js"
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
@@ -12,6 +13,8 @@
   "dependencies": {
     "@repo/shared": "workspace:*",
     "file-type": "^21.3.4",
+    "ipaddr.js": "^2.5.0",
+    "undici": "^7.30.5",
     "yauzl": "^3.4.0"
   },
   "devDependencies": {
