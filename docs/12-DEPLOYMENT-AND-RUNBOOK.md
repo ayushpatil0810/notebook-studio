@@ -52,12 +52,13 @@ CMD ["node", "apps/worker/dist/index.js"]
    - `pnpm lint`
    - `pnpm test` (unit tests)
    - `pnpm test:rls` (against ephemeral `pgvector/pgvector:pg16` GitHub Service container)
+   - `WORKER_INTEGRATION=1 pnpm test` (live PDF and Markdown ingestion and ClamAV EICAR checks with local Compose services)
    - `pnpm eval:security` (Promptfoo injection, exfiltration, and citation checks on PRs modifying prompts, guardrails, or retrieval, including relevant changes in `packages/ai`, `packages/db`, and `docs/prompts`)
 2. **Release Pipeline (`main`):**
    - Run `drizzle-kit migrate` using `DATABASE_MIGRATOR_URL`.
    - Build & push worker image; deploy `apps/web` and `apps/worker` with rolling health checks (`/api/health`).
 
-Start the PR workflow in Phase 1 with the Git checks and workspace typecheck, lint, and test jobs. Add the RLS job as a required check when Phase 2 introduces the isolation suite. Add the security eval check with the chat harness in Phase 5 and extend the workflow for production deployment and grounding evaluations in Phase 8.
+Start the PR workflow in Phase 1 with the Git checks and workspace typecheck, lint, and test jobs. Add the RLS job as a required check when Phase 2 introduces the isolation suite. Require the ingestion integration job from Phase 4. Add the security eval check with the chat harness in Phase 5 and extend the workflow for production deployment and grounding evaluations in Phase 8.
 
 ### Branch protection for `main`
 

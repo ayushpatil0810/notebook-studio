@@ -63,3 +63,19 @@ pnpm --filter @repo/db db:migrate
 ```
 
 The live API suite uses PostgreSQL, Redis, and MinIO on loopback and generates its own test secrets. With those services running and migrations applied, run `WEB_INTEGRATION=1 pnpm test`. In PowerShell, set `$env:WEB_INTEGRATION = '1'` before running `pnpm test`.
+
+## Ingestion worker and live tests
+
+Start the worker dependencies, initialize the bucket, and apply the migrations.
+
+```sh
+docker compose -f infra/docker-compose.yml --profile security up -d --wait postgres redis minio clamav smokescreen
+docker compose -f infra/docker-compose.yml run --rm --no-deps minio-init
+pnpm --filter @repo/db db:migrate
+pnpm --filter @repo/worker... build
+pnpm --filter @repo/worker start
+```
+
+Set the embedding provider key and model in `.env` before submitting sources. The worker uses the configured fast model for summaries and `DEEPGRAM_API_KEY` for audio transcription. Production uses Docling or LlamaParse for document conversion and Azure Prompt Shields or Lakera for document screening. See [environment settings](docs/schemas/env.example).
+
+Run the live PDF, Markdown, and EICAR tests with `WORKER_INTEGRATION=1 pnpm test`. In PowerShell, set `$env:WORKER_INTEGRATION = '1'` before running `pnpm test`. These tests use local PostgreSQL, Redis, MinIO, and ClamAV with fixture model responses and an isolated queue.
