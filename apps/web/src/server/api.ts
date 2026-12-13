@@ -34,13 +34,14 @@ export async function handleApi(
   request: Request,
   operation: string,
   handler: (context: ApiContext) => Promise<Response>,
+  ratePolicy = { key: "api", limit: API_LIMIT },
 ): Promise<Response> {
   const requestId = randomUUID();
   const startedAt = performance.now();
   let log = appLogger().child({ requestId, operation, method: request.method });
   let rate: RateLimit = {
     allowed: false,
-    limit: API_LIMIT,
+    limit: ratePolicy.limit,
     remaining: 0,
     resetAt: 0,
   };
@@ -65,8 +66,9 @@ export async function handleApi(
     const session = await requireSession(request.headers);
     log = log.child({ userId: session.userId, tenantId: session.tenantId });
     rate = await applyRateLimit(
-      `api:${session.tenantId}:${session.userId}`,
+      `${ratePolicy.key}:${session.tenantId}:${session.userId}`,
       requestId,
+      ratePolicy.limit,
     );
     if (!rate.allowed)
       throw new AppError("RATE_LIMITED", "Too many requests.", 429);

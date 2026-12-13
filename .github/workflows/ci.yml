@@ -134,6 +134,7 @@ jobs:
           docker compose -f infra/docker-compose.yml run --rm --no-deps minio-init
       - run: pnpm --filter @repo/db db:migrate
       - run: pnpm test
+      - run: pnpm eval:security
       - run: pnpm --filter @repo/web build
 
   ingestion-integration:

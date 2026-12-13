@@ -64,6 +64,10 @@ pnpm --filter @repo/db db:migrate
 
 The live API suite uses PostgreSQL, Redis, and MinIO on loopback and generates its own test secrets. With those services running and migrations applied, run `WEB_INTEGRATION=1 pnpm test`. In PowerShell, set `$env:WEB_INTEGRATION = '1'` before running `pnpm test`.
 
+## Chat security checks
+
+With local PostgreSQL and Redis running and the database migrated, run `pnpm eval:security`. Promptfoo calls the authenticated chat endpoint over loopback with seeded sources and deterministic model responses. To evaluate a configured generation provider, set `CHAT_EVAL_LIVE_MODELS=1` and supply its API key in the environment before running the same command. See the [environment reference](docs/schemas/env.example) for model and classifier settings.
+
 ## Ingestion worker and live tests
 
 Start the worker dependencies, initialize the bucket, and apply the migrations.

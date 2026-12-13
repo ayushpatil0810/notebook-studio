@@ -10,6 +10,7 @@
   "scripts": {
     "build": "turbo run build",
     "dev": "turbo run dev",
+    "eval:security": "pnpm --filter @repo/db... --filter @repo/ai... build && node evals/run-security.mjs",
     "format:check": "prettier --check .",
     "lint": "eslint --max-warnings 0 .",
     "prepare": "husky",
@@ -26,6 +27,7 @@
     "husky": "^9.1.7",
     "lint-staged": "^16.2.7",
     "prettier": "^3.6.2",
+    "promptfoo": "0.128.0",
     "turbo": "^2.5.0",
     "typescript": "~5.9.3",
     "typescript-eslint": "^8.50.0",
