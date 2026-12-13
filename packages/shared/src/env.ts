@@ -85,6 +85,15 @@ const envSchema = z
     ELEVENLABS_API_KEY: optionalText,
     ELEVENLABS_VOICE_HOST_A: optionalText,
     ELEVENLABS_VOICE_HOST_B: optionalText,
+    GOOGLE_TTS_MODEL: nonEmpty
+      .regex(/^[\w.-]+$/u)
+      .default("gemini-2.5-flash-preview-tts"),
+    GOOGLE_TTS_VOICE_HOST_A: nonEmpty.default("Kore"),
+    GOOGLE_TTS_VOICE_HOST_B: nonEmpty.default("Puck"),
+    OPENAI_TTS_VOICE_HOST_A: nonEmpty.default("alloy"),
+    OPENAI_TTS_VOICE_HOST_B: nonEmpty.default("onyx"),
+    FFMPEG_PATH: nonEmpty.default("ffmpeg"),
+    FFPROBE_PATH: nonEmpty.default("ffprobe"),
     CACHE_DELIMITER_SECRET: secret,
     SSRF_EGRESS_PROXY_URL: httpUrl,
     CLAMAV_HOST: nonEmpty.default("localhost"),
