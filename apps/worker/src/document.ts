@@ -2,10 +2,10 @@ import type { BoundingBox, ExtractedDocument } from "@repo/shared/types";
 
 export interface Passage {
   text: string;
-  pageNumber?: number | undefined;
-  timestampStart?: number | undefined;
-  timestampEnd?: number | undefined;
-  bbox?: BoundingBox | undefined;
+  pageNumber?: number | null | undefined;
+  timestampStart?: number | null | undefined;
+  timestampEnd?: number | null | undefined;
+  bbox?: BoundingBox | null | undefined;
 }
 
 export function markdownPassages(markdown: string): Passage[] {
