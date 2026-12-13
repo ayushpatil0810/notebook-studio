@@ -135,3 +135,26 @@ jobs:
       - run: pnpm --filter @repo/db db:migrate
       - run: pnpm test
       - run: pnpm --filter @repo/web build
+
+  ingestion-integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      HUSKY: "0"
+      WORKER_INTEGRATION: "1"
+      DATABASE_MIGRATOR_URL: postgresql://db_migrator:migrator_dev_password@127.0.0.1:5432/notebook_studio
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .node-version
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - name: Start the ingestion test services
+        run: |
+          docker compose -f infra/docker-compose.yml --profile security up -d --wait --wait-timeout 300 postgres redis minio clamav
+          docker compose -f infra/docker-compose.yml run --rm --no-deps minio-init
+      - run: pnpm --filter @repo/db db:migrate
+      - run: pnpm test

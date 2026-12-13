@@ -100,7 +100,7 @@ Use the [repository Git protocol](../AGENTS.md#6-git-workflow--atomic-commit-pro
 - `feat(worker): ingest markdown sources from the queue` adds a verified Markdown ingestion path through the worker.
 
 **Verification Gate:**
-`pnpm test` (SSRF, magic-bytes, Unicode smuggling, chunker, and end-to-end ingestion job test with sample PDF + Markdown)
+`pnpm typecheck`, `pnpm lint`, and `WORKER_INTEGRATION=1 pnpm test` (SSRF CIDR and redirect blocking, magic-byte verification, ClamAV and EICAR scanning, Unicode and injection sanitization, heading-aware chunking, and live PDF and Markdown ingestion). Start the [local ingestion services](../README.md#ingestion-worker-and-live-tests) before running the live suite. Run `pnpm test:rls` for the tenant-scoped indexing changes.
 
 ---
 
