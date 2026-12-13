@@ -109,3 +109,29 @@ jobs:
               psql -X -v ON_ERROR_STOP=1 -U postgres -d notebook_studio
       - run: pnpm --filter @repo/db db:migrate
       - run: pnpm test:rls
+
+  api-integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      HUSKY: "0"
+      WEB_INTEGRATION: "1"
+      DATABASE_URL: postgresql://app_user:app_dev_password@127.0.0.1:5432/notebook_studio
+      AUTH_DATABASE_URL: postgresql://auth_runtime:auth_dev_password@127.0.0.1:5432/notebook_studio
+      DATABASE_MIGRATOR_URL: postgresql://db_migrator:migrator_dev_password@127.0.0.1:5432/notebook_studio
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .node-version
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - name: Start API test services
+        run: |
+          docker compose -f infra/docker-compose.yml up -d --wait postgres redis minio
+          docker compose -f infra/docker-compose.yml run --rm --no-deps minio-init
+      - run: pnpm --filter @repo/db db:migrate
+      - run: pnpm test
+      - run: pnpm --filter @repo/web build
