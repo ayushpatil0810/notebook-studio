@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { deleteArtifactAudioDispatch, studioJobSchema } from "./studio-job.js";
 
 export const INGESTION_QUEUE = "ingestion";
 
@@ -23,6 +24,8 @@ export const dispatchSchema = z.discriminatedUnion("name", [
   ingestSource,
   purgeNotebook,
   z.object({ name: z.literal("delete-source"), data: source }).strict(),
+  studioJobSchema,
+  deleteArtifactAudioDispatch,
 ]);
 
 export const ingestionJobSchema = z.discriminatedUnion("name", [

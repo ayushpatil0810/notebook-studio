@@ -9,6 +9,7 @@
     "./env": "./dist/env.js",
     "./errors": "./dist/errors.js",
     "./ingestion": "./dist/ingestion.js",
+    "./studio-job": "./dist/studio-job.js",
     "./types": "./dist/types.js"
   },
   "scripts": {
