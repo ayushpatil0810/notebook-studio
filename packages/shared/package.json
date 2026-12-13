@@ -4,6 +4,7 @@
   "type": "module",
   "exports": {
     ".": "./dist/index.js",
+    "./artifact-schemas": "./dist/artifact-schemas.js",
     "./citations": "./dist/citations.js",
     "./env": "./dist/env.js",
     "./errors": "./dist/errors.js",
