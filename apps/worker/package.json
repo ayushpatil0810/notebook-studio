@@ -8,6 +8,13 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@repo/shared": "workspace:*"
+    "@repo/shared": "workspace:*",
+    "mammoth": "^1.13.1",
+    "pdf-parse": "^2.4.5",
+    "turndown": "^7.2.5",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@types/turndown": "^5.0.6"
   }
 }
