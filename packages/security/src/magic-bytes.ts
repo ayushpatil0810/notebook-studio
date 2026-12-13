@@ -82,7 +82,9 @@ export async function verifyUploadType(bytes: Buffer, kind: UploadKind) {
   }
 
   if (kind === "pdf") {
-    if (/^%PDF-[12]\.\d[\r\n]/u.test(bytes.subarray(0, 10).toString("ascii"))) {
+    if (
+      /^%PDF-[12]\.\d[\r\n]/u.test(bytes.subarray(0, 10).toString("latin1"))
+    ) {
       return "application/pdf";
     }
     throw invalidFormat();
