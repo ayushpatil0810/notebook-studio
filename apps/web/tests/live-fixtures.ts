@@ -89,7 +89,11 @@ export function configureLiveWeb() {
           await tx.delete(authSchema.user).where(eq(authSchema.user.id, id));
       });
       for (const id of tenants)
-        await migrator`DELETE FROM public.tenants WHERE id = ${id}`;
+        await migrator.begin(async (tx) => {
+          await tx`SELECT set_config('app.current_tenant_id', ${id}, true)`;
+          await tx`DELETE FROM public.usage_ledger WHERE tenant_id = ${id}`;
+          await tx`DELETE FROM public.tenants WHERE id = ${id}`;
+        });
     } finally {
       await Promise.all([identity.close(), migrator.end()]);
     }
