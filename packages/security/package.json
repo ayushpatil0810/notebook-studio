@@ -1,5 +1,20 @@
 {
   "name": "@repo/security",
   "private": true,
-  "type": "module"
+  "type": "module",
+  "exports": {
+    "./magic-bytes": "./dist/magic-bytes.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@repo/shared": "workspace:*",
+    "file-type": "^21.3.4",
+    "yauzl": "^3.4.0"
+  },
+  "devDependencies": {
+    "@types/yauzl": "^2.10.3"
+  }
 }
