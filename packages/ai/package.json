@@ -5,6 +5,7 @@
   "exports": {
     "./chunker": "./dist/chunker.js",
     "./context-router": "./dist/context-router.js",
+    "./guardrails": "./dist/middleware/guardrails.js",
     "./hybrid-context": "./dist/hybrid-context.js",
     "./models": "./dist/models.js",
     "./source-models": "./dist/source-models.js"

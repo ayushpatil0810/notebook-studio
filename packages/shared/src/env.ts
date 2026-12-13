@@ -96,7 +96,12 @@ const envSchema = z
     LAKERA_API_KEY: optionalText,
     AZURE_CONTENT_SAFETY_ENDPOINT: optionalHttpUrl,
     AZURE_CONTENT_SAFETY_KEY: optionalText,
+    MODEL_ARMOR_URL: optionalHttpUrl,
+    MODEL_ARMOR_ACCESS_TOKEN: optionalText,
     GUARDRAIL_TIMEOUT_MS: positiveInteger.default("800"),
+    GUARDRAIL_FAILURE_MODE: z
+      .enum(["fail_closed", "fail_open_deterministic"])
+      .default("fail_open_deterministic"),
     LANGFUSE_PUBLIC_KEY: optionalText,
     LANGFUSE_SECRET_KEY: optionalText,
     LANGFUSE_BASE_URL: httpUrl.default("https://cloud.langfuse.com"),
@@ -119,6 +124,14 @@ const envSchema = z
       for (const key of [
         "AZURE_CONTENT_SAFETY_ENDPOINT",
         "AZURE_CONTENT_SAFETY_KEY",
+      ] as const) {
+        if (!config[key]) context.addIssue({ code: "custom", path: [key] });
+      }
+    }
+    if (config.GUARDRAIL_PROVIDER === "model_armor") {
+      for (const key of [
+        "MODEL_ARMOR_URL",
+        "MODEL_ARMOR_ACCESS_TOKEN",
       ] as const) {
         if (!config[key]) context.addIssue({ code: "custom", path: [key] });
       }
