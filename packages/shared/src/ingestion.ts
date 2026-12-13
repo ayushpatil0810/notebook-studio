@@ -12,26 +12,21 @@ const purgeNotebook = z
   .object({ name: z.literal("purge-notebook"), data: notebook })
   .strict();
 
+const ingestSource = z
+  .object({
+    name: z.literal("ingest-source"),
+    data: source.extend({ uploadETag: uploadETag.optional() }),
+  })
+  .strict();
+
 export const dispatchSchema = z.discriminatedUnion("name", [
-  z
-    .object({
-      name: z.literal("ingest-source"),
-      data: source.extend({ uploadETag }),
-    })
-    .strict(),
+  ingestSource,
   purgeNotebook,
   z.object({ name: z.literal("delete-source"), data: source }).strict(),
 ]);
 
 export const ingestionJobSchema = z.discriminatedUnion("name", [
-  z
-    .object({
-      name: z.literal("ingest-source"),
-      data: source.extend({
-        uploadETag: uploadETag.optional(),
-      }),
-    })
-    .strict(),
+  ingestSource,
   z.object({ name: z.literal("summarize-source"), data: source }).strict(),
   purgeNotebook,
 ]);

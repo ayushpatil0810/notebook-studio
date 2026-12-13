@@ -1,10 +1,4 @@
-import {
-  sourcesRepo,
-  usageRepo,
-  withTenant,
-  workspaceTokenQuota,
-} from "@repo/db";
-import { AppError } from "@repo/shared/errors";
+import { sourcesRepo, withTenant } from "@repo/db";
 import { sourceObjectKey } from "@repo/shared/ingestion";
 import { handleApi } from "@web/server/api";
 import { readJson } from "@web/server/api-input";
@@ -14,6 +8,7 @@ import {
   type NotebookContext,
 } from "@web/server/notebooks";
 import { objectStorage } from "@web/server/storage";
+import { requireSourceQuota } from "@web/server/sources";
 import { z } from "zod";
 
 const uploadType = z.enum(["pdf", "docx", "audio", "markdown"]);
@@ -72,24 +67,7 @@ export function POST(request: Request, context: NotebookContext) {
     const input = await readJson(request, uploadRequest);
     const response = await withTenant(tenantId, async (tx) => {
       await requireNotebook(tx, id);
-      const quota = await workspaceTokenQuota(tx);
-      const now = new Date();
-      const usage = await usageRepo.totalsSince(
-        tx,
-        new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)),
-      );
-      const used = usage.inputTokens + usage.outputTokens;
-      if (used >= BigInt(quota)) {
-        throw new AppError(
-          "QUOTA_EXCEEDED",
-          "Monthly token quota reached for your workspace.",
-          429,
-          {
-            limit: quota,
-            used: Number(used),
-          },
-        );
-      }
+      await requireSourceQuota(tx);
 
       const source = await sourcesRepo.create(tx, id, {
         type: input.type,
