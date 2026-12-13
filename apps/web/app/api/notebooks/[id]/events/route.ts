@@ -1,11 +1,11 @@
 import { withTenant } from "@repo/db";
-import { handleApi } from "@web/server/api.js";
-import { notebookEventStream } from "@web/server/notebook-events.js";
+import { handleApi } from "@web/server/api";
+import { notebookEventStream } from "@web/server/notebook-events";
 import {
   notebookId,
   requireNotebook,
   type NotebookContext,
-} from "@web/server/notebooks.js";
+} from "@web/server/notebooks";
 
 export function GET(request: Request, context: NotebookContext) {
   return handleApi(request, "notebooks.events", async (session) => {

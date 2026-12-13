@@ -1,8 +1,8 @@
 import { sources, type DbTransaction } from "@repo/db";
 import type { SourceObject } from "@repo/shared/ingestion";
 import { and, eq } from "drizzle-orm";
-import { parseInput } from "./api-input.js";
-import { routeUuid } from "./notebooks.js";
+import { parseInput } from "./api-input";
+import { routeUuid } from "./notebooks";
 
 export type SourceContext = {
   params: Promise<{ id: string; sourceId: string }>;

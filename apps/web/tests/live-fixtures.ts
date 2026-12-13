@@ -2,7 +2,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { authSchema, createAuthDatabase } from "@repo/db/auth";
 import { eq } from "drizzle-orm";
 import postgres from "postgres";
-import { handleAuth, requireSession } from "../src/server/auth.js";
+import { handleAuth, requireSession } from "../src/server/auth";
 
 export const liveEnabled = process.env.WEB_INTEGRATION === "1";
 

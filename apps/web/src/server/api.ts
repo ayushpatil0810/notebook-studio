@@ -1,10 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { AppError } from "@repo/shared/errors";
 import type { Logger } from "pino";
-import { requireSession, type AuthSession } from "./auth.js";
-import { webEnv } from "./env.js";
-import { appLogger } from "./logger.js";
-import { API_LIMIT, applyRateLimit, type RateLimit } from "./rate-limit.js";
+import { requireSession, type AuthSession } from "./auth";
+import { webEnv } from "./env";
+import { appLogger } from "./logger";
+import { API_LIMIT, applyRateLimit, type RateLimit } from "./rate-limit";
 
 export interface ApiContext extends AuthSession {
   requestId: string;

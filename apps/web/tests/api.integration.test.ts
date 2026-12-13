@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
-import { handleApi } from "@web/server/api.js";
-import { applyRateLimit } from "@web/server/rate-limit.js";
-import { configureLiveWeb, liveEnabled, liveRequest } from "./live-fixtures.js";
+import { handleApi } from "@web/server/api";
+import { applyRateLimit } from "@web/server/rate-limit";
+import { configureLiveWeb, liveEnabled, liveRequest } from "./live-fixtures";
 
 describe.skipIf(!liveEnabled)("API request guards", () => {
   let fixture: ReturnType<typeof configureLiveWeb>;

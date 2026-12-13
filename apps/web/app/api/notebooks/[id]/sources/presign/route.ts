@@ -6,14 +6,14 @@ import {
 } from "@repo/db";
 import { AppError } from "@repo/shared/errors";
 import { sourceObjectKey } from "@repo/shared/ingestion";
-import { handleApi } from "@web/server/api.js";
-import { readJson } from "@web/server/api-input.js";
+import { handleApi } from "@web/server/api";
+import { readJson } from "@web/server/api-input";
 import {
   notebookId,
   requireNotebook,
   type NotebookContext,
-} from "@web/server/notebooks.js";
-import { objectStorage } from "@web/server/storage.js";
+} from "@web/server/notebooks";
+import { objectStorage } from "@web/server/storage";
 import { z } from "zod";
 
 const uploadType = z.enum(["pdf", "docx", "audio", "markdown"]);

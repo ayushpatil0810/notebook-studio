@@ -1,6 +1,6 @@
-import { POST as createNotebook } from "../app/api/notebooks/route.js";
-import { POST as presign } from "../app/api/notebooks/[id]/sources/presign/route.js";
-import { liveRequest } from "./live-fixtures.js";
+import { POST as createNotebook } from "../app/api/notebooks/route";
+import { POST as presign } from "../app/api/notebooks/[id]/sources/presign/route";
+import { liveRequest } from "./live-fixtures";
 
 export async function createUpload(headers: Headers, tenantId: string) {
   const created = await createNotebook(

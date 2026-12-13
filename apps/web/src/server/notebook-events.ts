@@ -1,9 +1,9 @@
 import { withTenant } from "@repo/db";
 import { AppError } from "@repo/shared/errors";
 import { z } from "zod";
-import { requireSession, type AuthSession } from "./auth.js";
-import { requireNotebook } from "./notebooks.js";
-import { createRedis } from "./redis.js";
+import { requireSession, type AuthSession } from "./auth";
+import { requireNotebook } from "./notebooks";
+import { createRedis } from "./redis";
 
 const encoder = new TextEncoder();
 const HEARTBEAT_MS = 20_000;

@@ -2,8 +2,8 @@ import { randomUUID } from "node:crypto";
 import { authSchema } from "@repo/db/auth";
 import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
-import { handleAuth, requireSession } from "../src/server/auth.js";
-import { configureLiveWeb, liveEnabled, liveRequest } from "./live-fixtures.js";
+import { handleAuth, requireSession } from "../src/server/auth";
+import { configureLiveWeb, liveEnabled, liveRequest } from "./live-fixtures";
 
 test("requests without credentials are rejected before database access", async () => {
   await expect(requireSession(new Headers())).rejects.toMatchObject({

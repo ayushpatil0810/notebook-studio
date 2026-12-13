@@ -9,8 +9,8 @@ import { AppError } from "@repo/shared/errors";
 import { betterAuth } from "better-auth/minimal";
 import { bearer, organization } from "better-auth/plugins";
 import { and, eq } from "drizzle-orm";
-import { webEnv } from "./env.js";
-import { applyRateLimit } from "./rate-limit.js";
+import { webEnv } from "./env";
+import { applyRateLimit } from "./rate-limit";
 
 let identity: ReturnType<typeof createAuthDatabase> | undefined;
 

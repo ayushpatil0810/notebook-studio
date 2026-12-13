@@ -6,16 +6,16 @@ import {
   withTenant,
 } from "@repo/db";
 import { AppError } from "@repo/shared/errors";
-import { handleApi } from "@web/server/api.js";
-import { readJson } from "@web/server/api-input.js";
-import { deliverDispatch, dispatchKey } from "@web/server/dispatch.js";
+import { handleApi } from "@web/server/api";
+import { readJson } from "@web/server/api-input";
+import { deliverDispatch, dispatchKey } from "@web/server/dispatch";
 import {
   notebookId,
   notebookUpdate,
   publicNotebook,
   requireNotebook,
   type NotebookContext,
-} from "@web/server/notebooks.js";
+} from "@web/server/notebooks";
 
 export function GET(request: Request, context: NotebookContext) {
   return handleApi(request, "notebooks.detail", async ({ tenantId }) => {

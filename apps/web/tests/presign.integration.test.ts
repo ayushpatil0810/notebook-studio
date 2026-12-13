@@ -1,9 +1,9 @@
 import { sourcesRepo, withTenant } from "@repo/db";
 import { sourceObjectKey } from "@repo/shared/ingestion";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
-import { POST as createNotebook } from "../app/api/notebooks/route.js";
-import { POST as presign } from "../app/api/notebooks/[id]/sources/presign/route.js";
-import { configureLiveWeb, liveEnabled, liveRequest } from "./live-fixtures.js";
+import { POST as createNotebook } from "../app/api/notebooks/route";
+import { POST as presign } from "../app/api/notebooks/[id]/sources/presign/route";
+import { configureLiveWeb, liveEnabled, liveRequest } from "./live-fixtures";
 
 describe.skipIf(!liveEnabled)("presigned source route", () => {
   let fixture: ReturnType<typeof configureLiveWeb>;

@@ -1,10 +1,10 @@
 import { randomUUID } from "node:crypto";
-import { notebookEventChannel } from "@web/server/notebook-events.js";
-import { redisClient } from "@web/server/redis.js";
+import { notebookEventChannel } from "@web/server/notebook-events";
+import { redisClient } from "@web/server/redis";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
-import { GET as events } from "../app/api/notebooks/[id]/events/route.js";
-import { POST as createNotebook } from "../app/api/notebooks/route.js";
-import { configureLiveWeb, liveEnabled, liveRequest } from "./live-fixtures.js";
+import { GET as events } from "../app/api/notebooks/[id]/events/route";
+import { POST as createNotebook } from "../app/api/notebooks/route";
+import { configureLiveWeb, liveEnabled, liveRequest } from "./live-fixtures";
 
 describe.skipIf(!liveEnabled)("notebook SSE", () => {
   let fixture: ReturnType<typeof configureLiveWeb>;
