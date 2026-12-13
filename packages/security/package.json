@@ -5,7 +5,8 @@
   "exports": {
     "./clamav": "./dist/clamav.js",
     "./magic-bytes": "./dist/magic-bytes.js",
-    "./ssrf": "./dist/ssrf.js"
+    "./ssrf": "./dist/ssrf.js",
+    "./sanitizer": "./dist/sanitizer.js"
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
@@ -15,8 +16,10 @@
     "@repo/shared": "workspace:*",
     "file-type": "^21.3.4",
     "ipaddr.js": "^2.5.0",
+    "parse5": "^8.1.1",
     "undici": "^7.30.5",
-    "yauzl": "^3.4.0"
+    "yauzl": "^3.4.0",
+    "zod": "^3.25.76"
   },
   "devDependencies": {
     "@types/yauzl": "^2.10.3"
