@@ -90,6 +90,11 @@ services:
   clamav:
     image: clamav/clamav:stable
     profiles: [security]
+    environment:
+      CLAMD_CONF_AlertExceedsMax: "yes"
+      CLAMD_CONF_MaxFileSize: 200M
+      CLAMD_CONF_MaxScanSize: 300M
+      CLAMD_CONF_StreamMaxLength: 200M
     ports:
       - "127.0.0.1:3310:3310"
     volumes:
