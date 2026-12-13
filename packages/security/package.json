@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./clamav": "./dist/clamav.js",
     "./magic-bytes": "./dist/magic-bytes.js",
     "./ssrf": "./dist/ssrf.js"
   },
