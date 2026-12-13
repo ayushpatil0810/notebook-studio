@@ -1,5 +1,16 @@
 {
   "name": "@repo/ai",
   "private": true,
-  "type": "module"
+  "type": "module",
+  "exports": {
+    "./chunker": "./dist/chunker.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@repo/shared": "workspace:*",
+    "js-tiktoken": "^1.0.21"
+  }
 }
