@@ -67,6 +67,8 @@ export function buildContext(
   input: ContextInput,
   chunks: readonly ContextChunk[],
   mode: RoutedContext["mode"],
+  instructions: (tag: string) => string = (tag) =>
+    groundedChatPrompt(tag, input.strictGrounding),
 ): RoutedContext {
   const cacheFingerprint = createHash("sha256")
     .update(
@@ -124,7 +126,7 @@ export function buildContext(
 
   return {
     mode,
-    systemPrefix: `${groundedChatPrompt(tag, input.strictGrounding)}\n\n<sources>\n${blocks.join("\n")}\n</sources>`,
+    systemPrefix: `${instructions(tag)}\n\n<sources>\n${blocks.join("\n")}\n</sources>`,
     volatileUserBlock: input.question,
     allowedChunkIds: new Set(citationLookup.keys()),
     citationLookup,
