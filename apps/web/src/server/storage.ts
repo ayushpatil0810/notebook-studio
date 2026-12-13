@@ -10,10 +10,12 @@ import {
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { AppError } from "@repo/shared/errors";
 import { sourceObjectKey, type SourceObject } from "@repo/shared/ingestion";
+import { artifactAudioKey, type ArtifactRef } from "@repo/shared/studio-job";
 import { webEnv } from "./env";
 
 const UPLOAD_SECONDS = 600;
 const READ_SECONDS = 300;
+const AUDIO_READ_SECONDS = 900;
 
 function createStorage() {
   const env = webEnv();
@@ -138,6 +140,29 @@ function createStorage() {
           Bucket: bucket,
           Key: sourceObjectKey(stage, source),
         }),
+      );
+    },
+    async presignArtifactAudio(ref: ArtifactRef) {
+      const signingDate = new Date();
+      const url = await getSignedUrl(
+        client,
+        new GetObjectCommand({
+          Bucket: bucket,
+          Key: artifactAudioKey(ref),
+          ResponseContentType: "audio/mpeg",
+        }),
+        { expiresIn: AUDIO_READ_SECONDS, signingDate },
+      );
+      return {
+        url,
+        expiresAt: new Date(
+          signingDate.valueOf() + AUDIO_READ_SECONDS * 1000,
+        ).toISOString(),
+      };
+    },
+    async deleteArtifactAudio(ref: ArtifactRef) {
+      await client.send(
+        new DeleteObjectCommand({ Bucket: bucket, Key: artifactAudioKey(ref) }),
       );
     },
   };

@@ -8,6 +8,7 @@ import {
 import { AppError } from "@repo/shared/errors";
 import { handleApi } from "@web/server/api";
 import { readJson } from "@web/server/api-input";
+import { publicArtifact } from "@web/server/artifacts";
 import { deliverDispatch, dispatchKey } from "@web/server/dispatch";
 import {
   notebookId,
@@ -49,16 +50,7 @@ export function GET(request: Request, context: NotebookContext) {
             errorCode,
           }),
         ),
-        artifacts: artifacts.map(
-          ({ id, type, title, status, createdAt, updatedAt }) => ({
-            id,
-            type,
-            title,
-            status,
-            createdAt,
-            updatedAt,
-          }),
-        ),
+        artifacts: artifacts.map(publicArtifact),
       };
     });
     return Response.json(detail);

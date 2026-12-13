@@ -7,12 +7,21 @@ import {
   type NotebookDispatch,
 } from "@repo/shared/ingestion";
 import { Queue } from "bullmq";
+import {
+  STUDIO_QUEUE,
+  studioRetry,
+  type StudioJob,
+} from "@repo/shared/studio-job";
 import { appLogger } from "./logger";
 import { redisClient } from "./redis";
 import { objectStorage } from "./storage";
 
-type QueuedJob = Exclude<NotebookDispatch, { name: "delete-source" }>;
+type QueuedJob = Extract<
+  NotebookDispatch,
+  { name: "ingest-source" | "purge-notebook" }
+>;
 let queue: Queue<QueuedJob["data"], unknown, QueuedJob["name"]> | undefined;
+let studio: Queue<StudioJob, unknown, "generate-artifact"> | undefined;
 
 export function ingestionQueue() {
   if (!queue) {
@@ -32,6 +41,16 @@ export function ingestionQueue() {
 
 export function dispatchKey(name: NotebookDispatch["name"], id: string) {
   return `${name}-${id}`;
+}
+
+export function studioQueue() {
+  if (!studio) {
+    studio = new Queue(STUDIO_QUEUE, { connection: redisClient() });
+    studio.on("error", () =>
+      appLogger().warn({ service: "studio-queue" }, "Queue connection error"),
+    );
+  }
+  return studio;
 }
 
 export async function deliverDispatch(
@@ -63,6 +82,13 @@ export async function deliverDispatch(
         objectStorage().deleteObject("quarantine", job.data),
         objectStorage().deleteObject("verified", job.data),
       ]);
+    } else if (job.name === "delete-artifact-audio") {
+      await objectStorage().deleteArtifactAudio(job.data);
+    } else if (job.name === "generate-artifact") {
+      await studioQueue().add(job.name, job.data, {
+        ...studioRetry,
+        jobId: key,
+      });
     } else {
       await ingestionQueue().add(job.name, job.data, {
         ...ingestionRetry,

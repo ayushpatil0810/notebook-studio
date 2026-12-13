@@ -12,17 +12,21 @@ import {
 import {
   artifactPayloadSchemas,
   artifactPromptVersions,
+  artifactLength,
   artifactTitle,
+  generatedArtifactType,
   noteArtifactSchema,
   noteMarkdown,
 } from "@repo/shared/artifact-schemas";
 import { AppError } from "@repo/shared/errors";
+import { artifactAudioKey } from "@repo/shared/studio-job";
 import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { parseInput } from "./api-input";
 import { deliverDispatch, dispatchKey } from "./dispatch";
 import { requireNotebook, routeUuid } from "./notebooks";
 import { requireSourceQuota } from "./sources";
+import { objectStorage } from "./storage";
 
 export type ArtifactContext = {
   params: Promise<{ id: string; artifactId: string }>;
@@ -69,6 +73,32 @@ export const editNoteInput = z
   .strict()
   .refine(({ title, payload }) => title !== undefined || payload !== undefined);
 export const emptyArtifactInput = z.object({}).strict();
+const createGeneratedInput = z
+  .object({
+    type: z.enum(generatedArtifactType.options),
+    activeSourceIds: activeSources.refine((ids) => ids.length > 0),
+    title: requestTitle.optional(),
+    options: z
+      .object({
+        length: z.enum(artifactLength.options).optional(),
+        focusPrompt: z.string().trim().min(1).max(2_000).optional(),
+      })
+      .strict()
+      .default({}),
+  })
+  .strict();
+export const createArtifactInput = z.union([
+  createNoteInput,
+  createGeneratedInput,
+]);
+
+const generatedTitles = {
+  study_guide: "Study guide",
+  timeline: "Timeline",
+  faq: "FAQ",
+  mind_map: "Mind map",
+  audio_overview: "Audio overview",
+} as const;
 
 export async function artifactRef({ params }: ArtifactContext) {
   const { id, artifactId } = await params;
@@ -310,4 +340,85 @@ export async function promoteNote(
   if (source.status === "queued")
     await deliverDispatch(tenantId, notebookId, key);
   return { sourceId: source.id, status: source.status };
+}
+
+export async function queueArtifact(
+  tenantId: string,
+  userId: string,
+  notebookId: string,
+  input: z.infer<typeof createGeneratedInput>,
+) {
+  const { artifact, key } = await withTenant(tenantId, async (tx) => {
+    await requireNotebook(tx, notebookId);
+    await requireSelectedSources(tx, notebookId, input.activeSourceIds);
+    await requireSourceQuota(tx);
+    const row = await artifactsRepo.create(tx, notebookId, {
+      userId,
+      title: input.title ?? generatedTitles[input.type],
+      type: input.type,
+      sourceSnapshotIds: input.activeSourceIds,
+      promptVersion: artifactPromptVersions[input.type],
+    });
+    const key = dispatchKey("generate-artifact", row.id);
+    await dispatchRepo.record(tx, key, {
+      name: "generate-artifact",
+      data: {
+        tenantId,
+        notebookId,
+        artifactId: row.id,
+        options: input.options,
+        ...(input.title === undefined ? {} : { title: input.title }),
+      },
+    });
+    return { artifact: publicArtifact(row), key };
+  });
+  await deliverDispatch(tenantId, notebookId, key);
+  return artifact;
+}
+
+export async function removeArtifact(
+  tenantId: string,
+  notebookId: string,
+  artifactId: string,
+) {
+  const key = dispatchKey("delete-artifact-audio", artifactId);
+  const cleanup = await withTenant(tenantId, async (tx) => {
+    const [row] = await tx
+      .delete(artifacts)
+      .where(
+        and(
+          eq(artifacts.tenantId, tx.tenantId),
+          eq(artifacts.notebookId, notebookId),
+          eq(artifacts.id, artifactId),
+        ),
+      )
+      .returning({ type: artifacts.type });
+    if (row?.type === "audio_overview") {
+      await dispatchRepo.record(tx, key, {
+        name: "delete-artifact-audio",
+        data: { tenantId, notebookId, artifactId },
+      });
+      return true;
+    }
+    return !row && (await dispatchRepo.get(tx, key)) !== undefined;
+  });
+  if (cleanup) await deliverDispatch(tenantId, notebookId, key);
+}
+
+export async function artifactAudioUrl(
+  tenantId: string,
+  notebookId: string,
+  artifactId: string,
+) {
+  const ref = { tenantId, notebookId, artifactId };
+  const row = await withTenant(tenantId, (tx) =>
+    artifactsRepo.findById(tx, notebookId, artifactId),
+  );
+  if (
+    row?.type !== "audio_overview" ||
+    row.status !== "ready" ||
+    row.audioKey !== artifactAudioKey(ref)
+  )
+    throw new AppError("NOT_FOUND", "Audio overview is unavailable.", 404);
+  return objectStorage().presignArtifactAudio(ref);
 }

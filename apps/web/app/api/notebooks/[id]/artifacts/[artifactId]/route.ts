@@ -5,6 +5,7 @@ import {
   artifactRef,
   editNote,
   editNoteInput,
+  removeArtifact,
   type ArtifactContext,
 } from "@web/server/artifacts";
 
@@ -15,5 +16,13 @@ export function PATCH(request: Request, context: ArtifactContext) {
     return Response.json({
       artifact: await editNote(tenantId, notebookId, artifactId, input),
     });
+  });
+}
+
+export function DELETE(request: Request, context: ArtifactContext) {
+  return handleApi(request, "artifacts.delete", async ({ tenantId }) => {
+    const { notebookId, artifactId } = await artifactRef(context);
+    await removeArtifact(tenantId, notebookId, artifactId);
+    return new Response(null, { status: 204 });
   });
 }

@@ -1,9 +1,22 @@
-import { messagesRepo, notebooksRepo, sourcesRepo, withTenant } from "@repo/db";
-import { dispatchKey, ingestionQueue } from "@web/server/dispatch";
+import { PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import {
+  artifactsRepo,
+  messagesRepo,
+  notebooksRepo,
+  sourcesRepo,
+  withTenant,
+} from "@repo/db";
+import { artifactAudioKey } from "@repo/shared/studio-job";
+import { dispatchKey, ingestionQueue, studioQueue } from "@web/server/dispatch";
+import { webEnv } from "@web/server/env";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { z } from "zod";
 import { POST as createArtifact } from "../app/api/notebooks/[id]/artifacts/route";
-import { PATCH } from "../app/api/notebooks/[id]/artifacts/[artifactId]/route";
+import {
+  DELETE,
+  PATCH,
+} from "../app/api/notebooks/[id]/artifacts/[artifactId]/route";
+import { GET as readAudio } from "../app/api/notebooks/[id]/artifacts/[artifactId]/audio-url/route";
 import { POST as promote } from "../app/api/notebooks/[id]/artifacts/[artifactId]/promote/route";
 import { configureLiveWeb, liveEnabled, liveRequest } from "./live-fixtures";
 
@@ -13,6 +26,151 @@ describe.skipIf(!liveEnabled)("studio note promotion", () => {
     fixture = configureLiveWeb();
   });
   afterAll(() => fixture.cleanup());
+
+  it("queues selected sources and signs only ready workspace audio with Range support", async () => {
+    const owner = await fixture.signUp();
+    const outsider = await fixture.signUp();
+    const { notebook, source } = await withTenant(
+      owner.tenantId,
+      async (tx) => {
+        const notebook = await notebooksRepo.create(tx, {
+          userId: owner.userId,
+          title: "Audio fixture",
+        });
+        const source = await sourcesRepo.create(tx, notebook.id, {
+          type: "markdown",
+          title: "Report",
+        });
+        await sourcesRepo.update(tx, notebook.id, source.id, {
+          status: "ready",
+        });
+        return { notebook, source };
+      },
+    );
+    const path = `/api/notebooks/${notebook.id}/artifacts`;
+    const context = { params: Promise.resolve({ id: notebook.id }) };
+    const input = {
+      type: "audio_overview",
+      activeSourceIds: [source.id],
+      options: { length: "short" },
+    };
+    expect(
+      (
+        await createArtifact(
+          liveRequest(
+            path,
+            { ...input, activeSourceIds: [crypto.randomUUID()] },
+            owner.headers,
+          ),
+          context,
+        )
+      ).status,
+    ).toBe(404);
+    const response = await createArtifact(
+      liveRequest(path, input, owner.headers),
+      context,
+    );
+    expect(response.status).toBe(202);
+    const {
+      artifact: { id: artifactId },
+    } = z
+      .object({
+        artifact: z.object({
+          id: z.uuid(),
+          status: z.literal("queued"),
+          payload: z.null(),
+        }),
+      })
+      .parse(await response.json());
+    const audioPath = `${path}/${artifactId}/audio-url`;
+    const artifactContext = {
+      params: Promise.resolve({ id: notebook.id, artifactId }),
+    };
+    const key = dispatchKey("generate-artifact", artifactId);
+    const env = webEnv();
+    const client = new S3Client({
+      region: env.S3_REGION,
+      ...(env.S3_ENDPOINT ? { endpoint: env.S3_ENDPOINT } : {}),
+      forcePathStyle: env.S3_FORCE_PATH_STYLE,
+      credentials: {
+        accessKeyId: env.S3_ACCESS_KEY_ID,
+        secretAccessKey: env.S3_SECRET_ACCESS_KEY,
+      },
+      requestChecksumCalculation: "WHEN_REQUIRED",
+    });
+    try {
+      expect((await studioQueue().getJob(key))?.data).toEqual({
+        tenantId: owner.tenantId,
+        notebookId: notebook.id,
+        artifactId,
+        options: { length: "short" },
+      });
+      expect(
+        (
+          await readAudio(
+            liveRequest(audioPath, undefined, owner.headers),
+            artifactContext,
+          )
+        ).status,
+      ).toBe(404);
+      const audioKey = artifactAudioKey({
+        tenantId: owner.tenantId,
+        notebookId: notebook.id,
+        artifactId,
+      });
+      await client.send(
+        new PutObjectCommand({
+          Bucket: env.S3_BUCKET,
+          Key: audioKey,
+          Body: Buffer.from("fixture audio"),
+          ContentType: "audio/mpeg",
+        }),
+      );
+      await withTenant(owner.tenantId, (tx) =>
+        artifactsRepo.update(tx, notebook.id, artifactId, {
+          status: "ready",
+          audioKey,
+          audioDurationSeconds: 1,
+        }),
+      );
+      expect(
+        (
+          await readAudio(
+            liveRequest(audioPath, undefined, outsider.headers),
+            artifactContext,
+          )
+        ).status,
+      ).toBe(404);
+      const signed = await readAudio(
+        liveRequest(audioPath, undefined, owner.headers),
+        artifactContext,
+      );
+      const { url } = z
+        .object({ url: z.url(), expiresAt: z.iso.datetime() })
+        .parse(await signed.json());
+      expect(new URL(url).searchParams.get("X-Amz-Expires")).toBe("900");
+      const range = await fetch(url, { headers: { Range: "bytes=0-6" } });
+      expect(range.status).toBe(206);
+      expect(await range.text()).toBe("fixture");
+      expect(
+        (
+          await DELETE(
+            liveRequest(
+              `${path}/${artifactId}`,
+              undefined,
+              owner.headers,
+              "DELETE",
+            ),
+            artifactContext,
+          )
+        ).status,
+      ).toBe(204);
+      expect((await fetch(url)).status).toBe(404);
+    } finally {
+      client.destroy();
+      await (await studioQueue().getJob(key))?.remove();
+    }
+  });
 
   it("pins an assistant message and promotes an immutable note snapshot once", async () => {
     const owner = await fixture.signUp();
