@@ -96,6 +96,7 @@ it("falls back to RRF, enforces the token budget, and discards out-of-scope resu
   deps.rerank.mockRejectedValueOnce(new Error("reranker unavailable"));
   const result = await routeContext(input, deps);
   expect(deps.onRerankFallback).toHaveBeenCalledOnce();
+  expect(deps.neighbors).not.toHaveBeenCalled();
   expect([...result.allowedChunkIds]).toEqual([
     "S1-C3",
     "S1-C4",

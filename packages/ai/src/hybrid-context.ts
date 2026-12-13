@@ -112,7 +112,7 @@ async function rank(
   } catch {
     requestSignal?.throwIfAborted();
     retrieval.onRerankFallback();
-    return candidates;
+    return undefined;
   } finally {
     if (onAbort) signal.removeEventListener("abort", onAbort);
   }
@@ -148,7 +148,8 @@ export async function routeContext(
     ).values(),
   ].slice(0, 60);
   if (!candidates.length) return buildContext(input, [], mode);
-  const ranked = await rank(standaloneQuery, candidates, retrieval, signal);
+  const reranked = await rank(standaloneQuery, candidates, retrieval, signal);
+  const ranked = reranked ?? candidates;
   const selected = new Map<string, ContextChunk>();
   let tokens = 0;
 
@@ -164,7 +165,7 @@ export async function routeContext(
 
   for (const chunk of ranked.slice(0, topHits)) include(chunk);
   const seeds = [...selected.values()].slice(0, neighborSeeds);
-  if (seeds.length) {
+  if (reranked && seeds.length) {
     const nearby = await retrieval.neighbors(seeds);
     for (const seed of seeds) {
       for (const chunk of nearby) {
