@@ -3,6 +3,7 @@ import { AppError } from "@repo/shared/errors";
 import {
   dispatchSchema,
   INGESTION_QUEUE,
+  ingestionRetry,
   type NotebookDispatch,
 } from "@repo/shared/ingestion";
 import { Queue } from "bullmq";
@@ -63,7 +64,10 @@ export async function deliverDispatch(
         objectStorage().deleteObject("verified", job.data),
       ]);
     } else {
-      await ingestionQueue().add(job.name, job.data, { jobId: key });
+      await ingestionQueue().add(job.name, job.data, {
+        ...ingestionRetry,
+        jobId: key,
+      });
     }
   } catch {
     throw new AppError(

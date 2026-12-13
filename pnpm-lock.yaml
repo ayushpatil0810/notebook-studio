@@ -102,15 +102,33 @@ importers:
 
   apps/worker:
     dependencies:
+      '@aws-sdk/client-s3':
+        specifier: ^3.1100.0
+        version: 3.1189.0
       '@mozilla/readability':
         specifier: ^0.6.0
         version: 0.6.0
+      '@repo/ai':
+        specifier: workspace:*
+        version: link:../../packages/ai
+      '@repo/db':
+        specifier: workspace:*
+        version: link:../../packages/db
       '@repo/security':
         specifier: workspace:*
         version: link:../../packages/security
       '@repo/shared':
         specifier: workspace:*
         version: link:../../packages/shared
+      bullmq:
+        specifier: ^6.7.14
+        version: 6.7.14(ioredis@5.11.1)
+      drizzle-orm:
+        specifier: ~0.45.2
+        version: 0.45.4(kysely@0.29.9)(postgres@3.4.11)
+      ioredis:
+        specifier: ^5.8.2
+        version: 5.11.1
       jsdom:
         specifier: ^27.4.0
         version: 27.4.0(@noble/hashes@2.5.0)
@@ -136,6 +154,9 @@ importers:
       '@types/turndown':
         specifier: ^5.0.6
         version: 5.0.6
+      postgres:
+        specifier: ^3.4.7
+        version: 3.4.11
 
   packages/ai:
     dependencies:
