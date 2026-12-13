@@ -72,6 +72,8 @@ const envSchema = z
     AI_MODEL_FLAGSHIP_FALLBACK: nonEmpty.default("anthropic:claude-sonnet-4-5"),
     AI_MODEL_EMBEDDING: nonEmpty.default("openai:text-embedding-3-small"),
     AI_MODEL_RERANK: nonEmpty.default("cohere:rerank-v3.5"),
+    BGE_RERANK_URL: optionalHttpUrl,
+    BGE_RERANK_API_KEY: optionalText,
     LONG_CONTEXT_TOKEN_THRESHOLD: positiveInteger.default("200000"),
     LLAMAPARSE_API_KEY: optionalText,
     DOCLING_URL: optionalHttpUrl,
