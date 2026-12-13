@@ -5,9 +5,12 @@ import { stripHiddenHtml } from "@repo/security/sanitizer";
 import type { createSmokescreenFetch } from "@repo/security/ssrf";
 import { JSDOM } from "jsdom";
 import { parseBuffer } from "music-metadata";
-import TurndownService from "turndown";
 import { z } from "zod";
-import { assembleDocument, markdownPassages } from "./document.js";
+import {
+  assembleDocument,
+  htmlToMarkdown,
+  markdownPassages,
+} from "./document.js";
 
 export type FetchSource = ReturnType<
   typeof createSmokescreenFetch
@@ -163,9 +166,7 @@ export function createWebParser(fetchSource: FetchSource) {
       const article = new Readability(dom.window.document).parse();
       if (!article?.content)
         throw invalid("Web source does not contain readable article text.");
-      const markdown = new TurndownService({ headingStyle: "atx" }).turndown(
-        article.content,
-      );
+      const markdown = htmlToMarkdown(article.content);
       return assembleDocument(
         article.title || title,
         markdownPassages(markdown),
