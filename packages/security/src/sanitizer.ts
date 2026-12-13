@@ -5,6 +5,10 @@ import { z } from "zod";
 
 const invisible =
   /\u034f|[\u00ad\u061c\u180e\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff\u{e0000}-\u{e007f}]/gu;
+const invisibleEntity =
+  /&#(?:x([\da-f]{1,6})|(\d{1,7}));|&(?:ZeroWidthSpace|zwj|zwnj|lrm|rlm|NoBreak);/giu;
+// eslint-disable-next-line no-control-regex
+const nonSpacingControls = /[\u0000-\u0008\u000e-\u001f\u007f]/gu;
 const hiddenElements = new Set([
   "script",
   "style",
@@ -38,42 +42,73 @@ function isHidden(element: DefaultTreeAdapterTypes.Element) {
 
 export function stripHiddenHtml(source: string) {
   const removals: { startOffset: number; endOffset: number }[] = [];
-  function inspect(node: Child) {
+  const children = (node: Child) =>
+    "content" in node
+      ? (node as DefaultTreeAdapterTypes.Template).content.childNodes
+      : "childNodes" in node
+        ? node.childNodes
+        : [];
+  const pending = [
+    ...parseFragment(source, { sourceCodeLocationInfo: true }).childNodes,
+  ];
+  for (let node = pending.pop(); node; node = pending.pop()) {
     if (node.nodeName === "#comment") {
       if (node.sourceCodeLocation) removals.push(node.sourceCodeLocation);
-      return;
+      continue;
     }
-    if (!("tagName" in node)) return;
+    if (!("tagName" in node)) continue;
     const location = node.sourceCodeLocation;
     if (location && isHidden(node)) {
-      removals.push({
-        startOffset: location.startOffset,
-        endOffset:
-          location.endTag ||
-          node.tagName === "embed" ||
-          node.tagName === "input"
-            ? location.endOffset
-            : Math.max(location.endOffset, source.length),
-      });
-      return;
+      let endOffset = Math.max(
+        location.endOffset,
+        location.startTag?.endOffset ?? 0,
+      );
+      if (!location.endTag) {
+        // Unclosed raw-text elements can end before their last text node in parse5 locations.
+        const subtree = [...children(node)];
+        for (let child = subtree.pop(); child; child = subtree.pop()) {
+          endOffset = Math.max(
+            endOffset,
+            child.sourceCodeLocation?.endOffset ?? 0,
+          );
+          for (const nested of children(child)) subtree.push(nested);
+        }
+      }
+      removals.push({ startOffset: location.startOffset, endOffset });
+      continue;
     }
-    for (const child of node.childNodes) inspect(child);
+    for (const child of children(node)) pending.push(child);
   }
-  for (const child of parseFragment(source, { sourceCodeLocationInfo: true })
-    .childNodes)
-    inspect(child);
+  const visible: string[] = [];
+  let offset = 0;
   for (const { startOffset, endOffset } of removals.sort(
-    (a, b) => b.startOffset - a.startOffset,
+    (a, b) => a.startOffset - b.startOffset,
   )) {
-    source = source.slice(0, startOffset) + " " + source.slice(endOffset);
+    if (startOffset >= offset)
+      visible.push(source.slice(offset, startOffset), " ");
+    offset = Math.max(offset, endOffset);
   }
-  return source;
+  visible.push(source.slice(offset));
+  return visible.join("");
 }
 
 export function scrubDocumentText(source: string) {
   const normalized = source
     .normalize("NFKC")
     .replace(invisible, "")
+    .replace(nonSpacingControls, "")
+    .replace(
+      invisibleEntity,
+      (entity, hex: string | undefined, decimal: string | undefined) => {
+        if (!hex && !decimal) return "";
+        const value = hex ? Number.parseInt(hex, 16) : Number(decimal);
+        if (value > 0x10ffff) return entity;
+        const code = String.fromCodePoint(value);
+        return code.replace(invisible, "").replace(nonSpacingControls, "")
+          ? entity
+          : "";
+      },
+    )
     .replace(canonicalWhitespace, "\n");
   return stripHiddenHtml(normalized).trim();
 }
@@ -85,9 +120,18 @@ const azureResponse = z.object({
   documentsAnalysis: z.array(z.object({ attackDetected: z.boolean() })),
 });
 const lakeraResponse = z.object({ flagged: z.boolean() });
+type ScannerEnv = Pick<
+  Env,
+  | "GUARDRAIL_PROVIDER"
+  | "GUARDRAIL_TIMEOUT_MS"
+  | "LAKERA_API_KEY"
+  | "AZURE_CONTENT_SAFETY_ENDPOINT"
+  | "AZURE_CONTENT_SAFETY_KEY"
+  | "NODE_ENV"
+>;
 
 export function createDocumentScanner(
-  env: Env,
+  env: ScannerEnv,
   request: typeof fetch = fetch,
 ): DocumentScanner {
   const provider = env.GUARDRAIL_PROVIDER;
@@ -177,26 +221,32 @@ export async function scanDocumentSegments<T extends { text: string }>(
   const clean = segments
     .map((segment) => ({ ...segment, text: scrubDocumentText(segment.text) }))
     .filter(({ text }) => text.length > 0);
-  const decisions: boolean[] = [];
-  // Classify contiguous passages in bounded windows so providers inspect all source text.
-  for (const { text } of clean) {
-    const windows = text.match(/[\s\S]{1,4096}/gu) ?? [];
-    let flagged = false;
-    for (let index = 0; index < windows.length && !flagged; index += 4) {
-      const batch = windows.slice(index, index + 4);
-      const results = await scan(batch);
-      if (results.length !== batch.length) {
-        throw new AppError(
-          "PROVIDER_UNAVAILABLE",
-          "Document injection scan was incomplete.",
-          503,
-        );
-      }
-      flagged = results.some(Boolean);
+  const flagged = new Set<number>();
+  const batch: { segmentIndex: number; text: string }[] = [];
+  async function flush() {
+    if (!batch.length) return;
+    const results = await scan(batch.map(({ text }) => text));
+    if (results.length !== batch.length) {
+      throw new AppError(
+        "PROVIDER_UNAVAILABLE",
+        "Document injection scan was incomplete.",
+        503,
+      );
     }
-    decisions.push(flagged);
+    for (const [index, window] of batch.entries()) {
+      if (results[index]) flagged.add(window.segmentIndex);
+    }
+    batch.length = 0;
   }
-  const flaggedCount = decisions.filter(Boolean).length;
+  for (const [segmentIndex, { text }] of clean.entries()) {
+    for (const [window] of text.matchAll(/[\s\S]{1,4000}/gu)) {
+      if (flagged.has(segmentIndex)) break;
+      batch.push({ segmentIndex, text: window });
+      if (batch.length === 4) await flush();
+    }
+  }
+  await flush();
+  const flaggedCount = flagged.size;
   if (flaggedCount > clean.length / 2) {
     throw new AppError(
       "GUARDRAIL_BLOCKED",
@@ -207,7 +257,7 @@ export async function scanDocumentSegments<T extends { text: string }>(
   return {
     injectionRisk: flaggedCount > 0 ? ("high" as const) : ("low" as const),
     segments: clean.map((segment, index) =>
-      decisions[index]
+      flagged.has(index)
         ? { ...segment, text: redacted, quarantined: true }
         : { ...segment, quarantined: false },
     ),
