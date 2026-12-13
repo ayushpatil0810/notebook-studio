@@ -4,6 +4,7 @@
   "type": "module",
   "exports": {
     "./chunker": "./dist/chunker.js",
+    "./context-router": "./dist/context-router.js",
     "./source-models": "./dist/source-models.js"
   },
   "scripts": {
