@@ -4,10 +4,10 @@ import type { Env } from "@repo/shared/env";
 import { AppError } from "@repo/shared/errors";
 import type { BoundingBox } from "@repo/shared/types";
 import mammoth from "mammoth";
-import TurndownService from "turndown";
 import { z } from "zod";
 import {
   assembleDocument,
+  htmlToMarkdown,
   markdownPassages,
   type Passage,
 } from "./document.js";
@@ -335,10 +335,11 @@ export function createDocumentParser(
     }
     if (file.kind === "docx") {
       try {
-        const { value } = await mammoth.convertToHtml({ buffer: file.bytes });
-        const markdown = new TurndownService({ headingStyle: "atx" }).turndown(
-          value,
+        const { value } = await mammoth.convertToHtml(
+          { buffer: file.bytes },
+          { externalFileAccess: false },
         );
+        const markdown = htmlToMarkdown(value);
         return assembleDocument(file.title, markdownPassages(markdown));
       } catch {
         throw new AppError(

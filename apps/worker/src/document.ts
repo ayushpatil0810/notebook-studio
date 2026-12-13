@@ -1,4 +1,12 @@
 import type { BoundingBox, ExtractedDocument } from "@repo/shared/types";
+import TurndownService from "turndown";
+import { tables } from "turndown-plugin-gfm";
+
+export function htmlToMarkdown(html: string) {
+  return new TurndownService({ headingStyle: "atx" })
+    .use(tables)
+    .turndown(html);
+}
 
 export interface Passage {
   text: string;

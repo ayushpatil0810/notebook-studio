@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { createDocumentParser } from "./document-parsers.js";
+import { htmlToMarkdown, markdownPassages } from "./document.js";
 
 const file = {
   bytes: Buffer.from("%PDF-1.4\n"),
@@ -106,4 +107,15 @@ describe("hosted document layout", () => {
       bbox: { x: 0.25, y: 0.25, w: 0.25, h: 0.25 },
     });
   });
+});
+
+it("converts HTML headings and table rows into preserved Markdown passages", () => {
+  const html =
+    "<h2>Timetable</h2><table><thead><tr><th>Time</th><th>Station</th></tr></thead>" +
+    "<tbody><tr><td>08:00</td><td>Central</td></tr></tbody></table>";
+  const markdown = htmlToMarkdown(html);
+  expect(markdownPassages(markdown).map(({ text }) => text)).toEqual([
+    "## Timetable",
+    "| Time | Station |\n| --- | --- |\n| 08:00 | Central |",
+  ]);
 });
