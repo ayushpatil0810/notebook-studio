@@ -32,6 +32,24 @@ function publicAddress(input: string) {
   return address instanceof ipaddr.IPv4 || address.match(globalIPv6, 3);
 }
 
+async function resolveWithinDeadline(
+  host: string,
+  resolve: Resolve,
+  signal: AbortSignal,
+) {
+  signal.throwIfAborted();
+  let abort: (() => void) | undefined;
+  const cancelled = new Promise<never>((_, reject) => {
+    abort = () => reject(signal.reason);
+    signal.addEventListener("abort", abort, { once: true });
+  });
+  try {
+    return await Promise.race([resolve(host), cancelled]);
+  } finally {
+    if (abort) signal.removeEventListener("abort", abort);
+  }
+}
+
 async function checkedUrl(
   raw: string | URL,
   resolve: Resolve,
@@ -64,7 +82,7 @@ async function checkedUrl(
     ) {
       throw blocked();
     }
-    const addresses = await resolve(host);
+    const addresses = await resolveWithinDeadline(host, resolve, signal);
     signal.throwIfAborted();
     if (
       addresses.length === 0 ||
@@ -113,10 +131,13 @@ async function readBody(response: ResponseLike) {
 export function createSafeFetch(
   resolve: Resolve,
   transport: Transport,
-  { allowHttp = false }: { allowHttp?: boolean } = {},
+  {
+    allowHttp = false,
+    timeoutMs = 15_000,
+  }: { allowHttp?: boolean; timeoutMs?: number } = {},
 ) {
   return async (raw: string, allowHost?: (hostname: string) => boolean) => {
-    const signal = AbortSignal.timeout(15_000);
+    const signal = AbortSignal.timeout(timeoutMs);
     let candidate: string | URL = raw;
     const policy = { allowHttp, ...(allowHost && { allowHost }) };
     try {

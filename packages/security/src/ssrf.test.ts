@@ -7,6 +7,17 @@ const publicDns = async () => [
 ];
 
 describe("ingestion egress policy", () => {
+  it("applies the request deadline to pending DNS resolution", async () => {
+    const unresolved = () =>
+      new Promise<readonly { address: string }[]>(() => {});
+    const transport = vi.fn(async () => new Response("unused"));
+    await expect(
+      createSafeFetch(unresolved, transport, { timeoutMs: 25 })(
+        "https://example.com/",
+      ),
+    ).rejects.toMatchObject({ code: "PROVIDER_UNAVAILABLE" });
+    expect(transport).not.toHaveBeenCalled();
+  });
   it.each([
     "file:///test",
     "http://example.com/",
