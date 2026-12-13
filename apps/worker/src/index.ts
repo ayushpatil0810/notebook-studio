@@ -3,16 +3,18 @@ import { loadEnv } from "@repo/shared/env";
 const env = loadEnv();
 if (!process.argv.includes("--check-env")) {
   const { createIngestionRuntime } = await import("./runtime.js");
+  const { createStudioRuntime } = await import("./studio/runtime.js");
   const runtime = createIngestionRuntime(env);
+  const studio = createStudioRuntime(env);
   let stopping = false;
   const stop = async () => {
     if (stopping) return;
     stopping = true;
     try {
-      await runtime.close();
+      await Promise.all([runtime.close(), studio.close()]);
     } catch {
       process.exitCode = 1;
-      console.error(JSON.stringify({ event: "ingestion.shutdown_failed" }));
+      console.error(JSON.stringify({ event: "worker.shutdown_failed" }));
     }
   };
   process.once("SIGINT", () => {
@@ -22,10 +24,13 @@ if (!process.argv.includes("--check-env")) {
     void stop();
   });
   try {
-    await runtime.worker.waitUntilReady();
+    await Promise.all([
+      runtime.worker.waitUntilReady(),
+      studio.worker.waitUntilReady(),
+    ]);
   } catch {
     process.exitCode = 1;
-    console.error(JSON.stringify({ event: "ingestion.start_failed" }));
+    console.error(JSON.stringify({ event: "worker.start_failed" }));
     await stop();
   }
 }

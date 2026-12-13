@@ -10,6 +10,7 @@ import {
 import type { Env } from "@repo/shared/env";
 import { AppError } from "@repo/shared/errors";
 import { sourceObjectKey, type SourceObject } from "@repo/shared/ingestion";
+import { artifactAudioKey, type ArtifactRef } from "@repo/shared/studio-job";
 
 type Stage = "quarantine" | "verified";
 
@@ -41,6 +42,21 @@ export function createIngestionStorage(env: Env) {
   });
 
   return {
+    async storeArtifactAudio(ref: ArtifactRef, bytes: Buffer) {
+      try {
+        await client.send(
+          new PutObjectCommand({
+            Bucket,
+            Key: artifactAudioKey(ref),
+            Body: bytes,
+            ContentType: "audio/mpeg",
+            ContentLength: bytes.length,
+          }),
+        );
+      } catch {
+        throw storageUnavailable();
+      }
+    },
     async readQuarantine(
       ref: SourceObject,
       etag: string,
