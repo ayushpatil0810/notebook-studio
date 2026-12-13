@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./chunker": "./dist/chunker.js"
+    "./chunker": "./dist/chunker.js",
+    "./source-models": "./dist/source-models.js"
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
@@ -11,6 +12,7 @@
   },
   "dependencies": {
     "@repo/shared": "workspace:*",
-    "js-tiktoken": "^1.0.21"
+    "js-tiktoken": "^1.0.21",
+    "zod": "^3.25.76"
   }
 }
