@@ -38,6 +38,14 @@ describe("upload type verification", () => {
     ).resolves.toBe("text/markdown");
   });
 
+  it("requires exact PDF header bytes", async () => {
+    const bytes = Buffer.from("%PDF-1.7\n");
+    bytes[0] = 0xa5;
+    await expect(verifyUploadType(bytes, "pdf")).rejects.toMatchObject({
+      code: "VALIDATION_ERROR",
+    });
+  });
+
   it("requires a Word archive rather than treating any ZIP as DOCX", async () => {
     await expect(
       verifyUploadType(
