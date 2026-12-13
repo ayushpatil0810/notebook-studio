@@ -1,6 +1,8 @@
+import { randomUUID } from "node:crypto";
 import { setTimeout } from "node:timers/promises";
 import type { Env } from "@repo/shared/env";
 import { AppError } from "@repo/shared/errors";
+import type { BoundingBox } from "@repo/shared/types";
 import mammoth from "mammoth";
 import TurndownService from "turndown";
 import { z } from "zod";
@@ -15,6 +17,7 @@ const wordMime =
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 const pdfMime = "application/pdf";
 const layout = z.object({
+  status: z.literal("success").optional(),
   document: z.object({
     md_content: z.string(),
     json_content: z.object({
@@ -54,21 +57,61 @@ const layout = z.object({
 });
 const llamaId = z.object({ id: z.string().regex(/^[\w-]+$/u) });
 const llamaStatus = z.object({
-  status: z.enum([
-    "PENDING",
-    "QUEUED",
-    "RUNNING",
-    "SUCCESS",
-    "ERROR",
-    "CANCELLED",
-  ]),
+  job: z.object({
+    status: z.enum(["PENDING", "RUNNING", "COMPLETED", "FAILED", "CANCELLED"]),
+  }),
+});
+const positive = z.number().finite().positive();
+const pageNumberSchema = z.number().int().positive();
+const rectangle = z.object({
+  x: z.number().finite(),
+  y: z.number().finite(),
+  w: z.number().finite().nonnegative(),
+  h: z.number().finite().nonnegative(),
 });
 const llamaResult = z.object({
-  pages: z.array(
-    z.object({ page: z.number().int().positive(), md: z.string() }),
-  ),
+  markdown: z.object({
+    pages: z.array(
+      z.object({
+        page_number: pageNumberSchema,
+        success: z.literal(true),
+        markdown: z.string(),
+      }),
+    ),
+  }),
+  items: z
+    .object({
+      pages: z.array(
+        z.object({
+          page_number: pageNumberSchema,
+          success: z.literal(true),
+          page_width: positive,
+          page_height: positive,
+          items: z.array(
+            z.object({ md: z.string(), bbox: z.array(rectangle).nullish() }),
+          ),
+        }),
+      ),
+    })
+    .optional(),
 });
-const llamaBase = "https://api.cloud.llamaindex.ai/api/parsing";
+const llamaBase = "https://api.cloud.llamaindex.ai/api/v2/parse";
+
+function normalizeBox(
+  rect: BoundingBox,
+  width: number,
+  height: number,
+): BoundingBox {
+  const clamp = (value: number) => Math.max(0, Math.min(1, value));
+  const x = clamp(rect.x / width);
+  const y = clamp(rect.y / height);
+  return {
+    x,
+    y,
+    w: clamp((rect.x + rect.w) / width) - x,
+    h: clamp((rect.y + rect.h) / height) - y,
+  };
+}
 
 function checkPages(count: number) {
   if (count < 1 || count > maxPages)
@@ -112,7 +155,8 @@ async function parseDocling(
   );
   data.append("to_formats", "md");
   data.append("to_formats", "json");
-  data.set("max_num_pages", String(maxPages));
+  const pageBreak = `<!-- docling-page-${randomUUID()} -->`;
+  data.set("md_page_break_placeholder", pageBreak);
   const { document } = layout.parse(
     await providerJson(request, new URL("/v1/convert/file", endpoint), {
       method: "POST",
@@ -131,42 +175,47 @@ async function parseDocling(
     );
 
   let lastMatched = 0;
-  let pageNumber = 1;
-  const passages = markdownPassages(document.md_content).map(
-    (passage): Passage => {
-      const index = document.json_content.texts.findIndex(
-        ({ text }, index) =>
-          index >= lastMatched &&
-          text.trim().length > 0 &&
-          passage.text.includes(text.trim()),
-      );
-      const prov =
-        index >= 0 ? document.json_content.texts[index]?.prov[0] : undefined;
-      if (index >= 0) lastMatched = index + 1;
-      if (prov) pageNumber = prov.page_no;
-      const size = pages[String(pageNumber)]?.size;
-      if (!prov || !size) return { ...passage, pageNumber };
-      const { l, t, r, b, coord_origin } = prov.bbox;
-      const clamp = (value: number) => Math.max(0, Math.min(1, value));
-      const x = clamp(Math.min(l, r) / size.width);
-      const y = clamp(
-        (coord_origin === "BOTTOMLEFT"
-          ? size.height - Math.max(t, b)
-          : Math.min(t, b)) / size.height,
-      );
-      const right = clamp(Math.max(l, r) / size.width);
-      const bottom = clamp(
-        (coord_origin === "BOTTOMLEFT"
-          ? size.height - Math.min(t, b)
-          : Math.max(t, b)) / size.height,
-      );
-      return {
-        ...passage,
-        pageNumber,
-        bbox: { x, y, w: right - x, h: bottom - y },
-      };
-    },
-  );
+  const pageNumbers = Object.keys(pages)
+    .map(Number)
+    .sort((a, b) => a - b);
+  let pageNumber = pageNumbers[0] ?? 1;
+  const passages = document.md_content
+    .split(pageBreak)
+    .flatMap((page, pageIndex) => {
+      pageNumber = Math.max(pageNumber, pageNumbers[pageIndex] ?? pageNumber);
+      return markdownPassages(page).map((passage): Passage => {
+        const index = document.json_content.texts.findIndex(
+          ({ text }, index) =>
+            index >= lastMatched &&
+            text.trim().length > 0 &&
+            passage.text.includes(text.trim()),
+        );
+        const prov =
+          index >= 0 ? document.json_content.texts[index]?.prov[0] : undefined;
+        if (index >= 0) lastMatched = index + 1;
+        if (prov?.page_no !== undefined) pageNumber = prov.page_no;
+        const size = pages[String(pageNumber)]?.size;
+        if (!prov || !size) return { ...passage, pageNumber };
+        const { l, t, r, b, coord_origin } = prov.bbox;
+        return {
+          ...passage,
+          pageNumber,
+          bbox: normalizeBox(
+            {
+              x: Math.min(l, r),
+              y:
+                coord_origin === "BOTTOMLEFT"
+                  ? size.height - Math.max(t, b)
+                  : Math.min(t, b),
+              w: Math.abs(r - l),
+              h: Math.abs(b - t),
+            },
+            size.width,
+            size.height,
+          ),
+        };
+      });
+    });
   return assembleDocument(title, passages, count);
 }
 
@@ -183,7 +232,17 @@ async function parseLlama(
     }),
     `source.${kind}`,
   );
-  data.set("max_pages", String(maxPages));
+  data.set(
+    "configuration",
+    JSON.stringify({
+      tier: "agentic",
+      version: "latest",
+      page_ranges: { max_pages: maxPages + 1 },
+      output_options: {
+        markdown: { tables: { output_tables_as_markdown: true } },
+      },
+    }),
+  );
   const headers = { authorization: `Bearer ${key}` };
   const signal = AbortSignal.timeout(180_000);
   const { id } = llamaId.parse(
@@ -194,13 +253,15 @@ async function parseLlama(
       signal,
     }),
   );
-  const job = `${llamaBase}/job/${id}`;
+  const job = `${llamaBase}/${id}?expand=markdown,items`;
+  let raw: unknown;
   for (;;) {
-    const { status } = llamaStatus.parse(
-      await providerJson(request, job, { headers, signal }),
-    );
-    if (status === "SUCCESS") break;
-    if (status === "ERROR" || status === "CANCELLED") {
+    raw = await providerJson(request, job, { headers, signal });
+    const {
+      job: { status },
+    } = llamaStatus.parse(raw);
+    if (status === "COMPLETED") break;
+    if (status === "FAILED" || status === "CANCELLED") {
       throw new AppError(
         "PROVIDER_UNAVAILABLE",
         "The document parsing service could not process this file.",
@@ -209,18 +270,32 @@ async function parseLlama(
     }
     await setTimeout(2_000, undefined, { signal });
   }
-  const { pages } = llamaResult.parse(
-    await providerJson(request, `${job}/result/json`, { headers, signal }),
+  const {
+    markdown: { pages },
+    items,
+  } = llamaResult.parse(raw);
+  checkPages(Math.max(pages.length, ...pages.map((page) => page.page_number)));
+  const itemsByPage = new Map(
+    items?.pages.map((page) => [page.page_number, page]),
   );
-  checkPages(pages.length);
   return assembleDocument(
     title,
-    pages.flatMap((page) =>
-      markdownPassages(page.md).map((passage) => ({
-        ...passage,
-        pageNumber: page.page,
-      })),
-    ),
+    pages.flatMap((page) => {
+      const layout = itemsByPage.get(page.page_number);
+      return markdownPassages(page.markdown).map((passage) => {
+        const rect = layout?.items.find(
+          ({ md }) => md.trim() && passage.text.includes(md.trim()),
+        )?.bbox?.[0];
+        return {
+          ...passage,
+          pageNumber: page.page_number,
+          bbox:
+            rect && layout
+              ? normalizeBox(rect, layout.page_width, layout.page_height)
+              : null,
+        };
+      });
+    }),
     pages.length,
   );
 }
