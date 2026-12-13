@@ -2,7 +2,7 @@ import { MockLanguageModelV4 } from "ai/test";
 import { expect, it, vi } from "vitest";
 import type { RoutedContext } from "./context-router.js";
 import type { createModelRegistry } from "./models.js";
-import { createStudioModels } from "./studio-artifacts.js";
+import { createStudioModels, studioInstructions } from "./studio-artifacts.js";
 
 const context: RoutedContext = {
   mode: "context_cache",
@@ -80,4 +80,16 @@ it("rejects structured artifacts referencing an unselected chunk", async () => {
   await expect(studio.artifact("faq", context, {})).rejects.toMatchObject({
     code: "GUARDRAIL_BLOCKED",
   });
+});
+
+it("applies the requested length to written artifacts and spoken scripts", () => {
+  expect(studioInstructions("faq", "src_fixture", "short")).toContain(
+    "keep explanations brief",
+  );
+  expect(studioInstructions("study_guide", "src_fixture", "deep")).toContain(
+    "explain important nuances",
+  );
+  expect(studioInstructions("audio_overview", "src_fixture", "deep")).toContain(
+    "1800 words",
+  );
 });
