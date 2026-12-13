@@ -8,13 +8,18 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@mozilla/readability": "^0.6.0",
+    "@repo/security": "workspace:*",
     "@repo/shared": "workspace:*",
+    "jsdom": "^27.4.0",
     "mammoth": "^1.13.1",
+    "music-metadata": "^11.12.3",
     "pdf-parse": "^2.4.5",
     "turndown": "^7.2.5",
     "zod": "^3.25.76"
   },
   "devDependencies": {
+    "@types/jsdom": "^27.0.0",
     "@types/turndown": "^5.0.6"
   }
 }
