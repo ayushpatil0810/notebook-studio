@@ -79,4 +79,15 @@ describe("ClamAV INSTREAM", () => {
       });
     },
   );
+
+  it.runIf(process.env.WORKER_INTEGRATION === "1")(
+    "scans supported uploads above the daemon's default stream limit",
+    async () => {
+      const scan = clamavScanner({ host: "127.0.0.1", port: 3310 });
+      await expect(
+        scan(Buffer.alloc(26 * 1024 ** 2, 0x20)),
+      ).resolves.toBeUndefined();
+    },
+    30_000,
+  );
 });
