@@ -147,6 +147,8 @@ jobs:
     env:
       HUSKY: "0"
       WORKER_INTEGRATION: "1"
+      STUDIO_INTEGRATION: "1"
+      FFMPEG_INTEGRATION: "1"
       DATABASE_MIGRATOR_URL: postgresql://db_migrator:migrator_dev_password@127.0.0.1:5432/notebook_studio
     steps:
       - uses: actions/checkout@v6
@@ -157,6 +159,7 @@ jobs:
           node-version-file: .node-version
       - run: corepack enable
       - run: pnpm install --frozen-lockfile
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
       - name: Start the ingestion test services
         run: |
           docker compose -f infra/docker-compose.yml --profile security up -d --wait --wait-timeout 300 postgres redis minio clamav

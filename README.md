@@ -83,3 +83,9 @@ pnpm --filter @repo/worker start
 Set the embedding provider key and model in `.env` before submitting sources. The worker uses the configured fast model for summaries and `DEEPGRAM_API_KEY` for audio transcription. Production uses Docling or LlamaParse for document conversion and Azure Prompt Shields or Lakera for document screening. See [environment settings](docs/schemas/env.example).
 
 Run the live PDF, Markdown, and EICAR tests with `WORKER_INTEGRATION=1 pnpm test`. In PowerShell, set `$env:WORKER_INTEGRATION = '1'` before running `pnpm test`. These tests use local PostgreSQL, Redis, MinIO, and ClamAV with fixture model responses and an isolated queue.
+
+## Studio and Audio Overviews
+
+The worker process consumes both the ingestion and Studio queues. Audio mastering requires FFmpeg with the `loudnorm` filter and `libmp3lame`, plus ffprobe. Set `FFMPEG_PATH` and `FFPROBE_PATH` if the binaries are outside your PATH. Configure a TTS provider, its API key, and distinct voices for the two hosts using the [environment reference](docs/schemas/env.example). Audio jobs reserve workspace quota before synthesis and meter the measured MP3 duration when the finished artifact is saved.
+
+Start local PostgreSQL, Redis, and MinIO and apply the migrations before running `STUDIO_INTEGRATION=1 FFMPEG_INTEGRATION=1 pnpm test`. In PowerShell, set `$env:STUDIO_INTEGRATION = '1'` and `$env:FFMPEG_INTEGRATION = '1'` before running the command. The suite uses synthetic voices and exercises the real queue, quota, storage, and audio mastering.
