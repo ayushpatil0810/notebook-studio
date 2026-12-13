@@ -47,3 +47,19 @@ docker compose -f infra/docker-compose.yml exec -T postgres \
 ```
 
 The isolation suite creates and cleans up synthetic tenants. For a dedicated non-loopback test instance, set `RLS_TEST_DATABASE_URL` and `RLS_TEST_DATABASE_MIGRATOR_URL` to its app and migrator connections.
+
+## Authentication and live API tests
+
+Set `AUTH_DATABASE_URL` from [`.env.example`](.env.example) before starting the web app. Better Auth uses the restricted identity role for sessions and membership, and the notebook API uses the app role for workspace data.
+
+Volumes initialized before Phase 3 need the identity role once. Start the updated Compose service, run the bootstrap script below, and apply migrations. Fresh volumes already run the script at initialization.
+
+```sh
+docker compose -f infra/docker-compose.yml up -d --wait postgres
+docker compose -f infra/docker-compose.yml exec -T postgres \
+  psql -X -v ON_ERROR_STOP=1 -U postgres -d notebook_studio \
+  -f /docker-entrypoint-initdb.d/02-auth-role.sql
+pnpm --filter @repo/db db:migrate
+```
+
+The live API suite uses PostgreSQL, Redis, and MinIO on loopback and generates its own test secrets. With those services running and migrations applied, run `WEB_INTEGRATION=1 pnpm test`. In PowerShell, set `$env:WEB_INTEGRATION = '1'` before running `pnpm test`.
