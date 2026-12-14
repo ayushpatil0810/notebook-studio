@@ -1,4 +1,5 @@
 import { AppError } from "@repo/shared/errors";
+import { inSpan } from "@repo/shared/telemetry";
 import { sql } from "drizzle-orm";
 import { drizzle, type PostgresJsDatabase } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
@@ -32,21 +33,24 @@ export function createTenantDatabase(
     }
 
     const id = parsed.data.toLowerCase();
-    return db.transaction(async (tx) => {
-      const [scope] = await tx.execute<{ tenantId: string }>(sql`
+    return inSpan("postgres.tenant_transaction", (span) => {
+      span.setAttribute("db.system.name", "postgresql");
+      return db.transaction(async (tx) => {
+        const [scope] = await tx.execute<{ tenantId: string }>(sql`
         SELECT pg_catalog.set_config('app.current_tenant_id', ${id}, true) AS "tenantId"
         FROM pg_catalog.pg_roles
         WHERE rolname = current_user AND current_user = 'app_user' AND session_user = 'app_user'
           AND NOT rolsuper AND NOT rolbypassrls
           AND NOT pg_catalog.pg_has_role('db_migrator', 'MEMBER')
       `);
-      if (scope?.tenantId !== id) {
-        throw new AppError(
-          "FORBIDDEN",
-          "The database runtime role must be restricted.",
-        );
-      }
-      return fn(Object.assign(tx, { tenantId: id }));
+        if (scope?.tenantId !== id) {
+          throw new AppError(
+            "FORBIDDEN",
+            "The database runtime role must be restricted.",
+          );
+        }
+        return fn(Object.assign(tx, { tenantId: id }));
+      });
     });
   }
 

@@ -15,6 +15,7 @@ import {
   type GeneratedArtifactType,
 } from "@repo/shared/artifact-schemas";
 import { AppError } from "@repo/shared/errors";
+import { inGeneration, type ModelPrices } from "@repo/shared/telemetry";
 import {
   generateText,
   Output,
@@ -157,62 +158,85 @@ export function createStudioModels(
   secret: string,
   guard: Pick<GuardrailContext, "checkInput" | "onEvent">,
   meter: (usage: StudioMeter) => void,
+  prices: ModelPrices = {},
 ) {
   async function generate<T>(
     tier: "fast" | "flagship",
     schema: z.ZodType<T, z.ZodTypeDef, unknown>,
     context: RoutedContext,
     request: string,
+    promptVersion: string,
     maxOutputTokens: number,
     cache = true,
   ): Promise<T> {
     return registry.language(tier, async (model, identity) => {
-      const options = cacheOptions(
-        cache ? context : { ...context, mode: "hybrid_rag" },
-        identity.provider,
-      );
-      const system: SystemModelMessage = {
-        role: "system",
-        content: context.systemPrefix,
-        ...(options.prefixOptions
-          ? { providerOptions: options.prefixOptions }
-          : {}),
+      const counts: Record<string, number> = {};
+      const onEvent: GuardrailContext["onEvent"] = (event) => {
+        counts[event.rule] = (counts[event.rule] ?? 0) + 1;
+        guard.onEvent(event);
       };
-      const middleware = createNotebookGuardrailMiddleware({
-        ...guard,
-        allowedChunkIds: context.allowedChunkIds,
-        usedCitationCodes: new Set(),
-      });
-      const result = await generateText({
-        model: wrapLanguageModel({ model, middleware }),
-        instructions: system,
-        prompt: request,
-        maxRetries: modelCallOptions.maxRetries,
-        timeout: modelCallOptions.timeout.totalMs,
-        maxOutputTokens,
-        output: Output.object({ schema }),
-        ...(options.providerOptions
-          ? { providerOptions: options.providerOptions }
-          : {}),
-      });
-      meter({
-        provider: identity.provider,
-        model: identity.id,
-        inputTokens: result.usage.inputTokens ?? 0,
-        cachedInputTokens: result.usage.inputTokenDetails.cacheReadTokens ?? 0,
-        outputTokens: result.usage.outputTokens ?? 0,
-      });
-      const clean: unknown = JSON.parse(
-        JSON.stringify(result.output, (_key, field: unknown) => {
-          if (typeof field !== "string") return field;
-          return sanitizeStreamSegment(field, {
-            citation: (code) => context.allowedChunkIds.has(code),
-            redact: (rule) =>
-              guard.onEvent({ stage: "stream", action: "redact", rule }),
+      return inGeneration(
+        "llm.studio",
+        {
+          provider: identity.provider,
+          model: identity.id,
+          promptVersion,
+          retrievalMode: context.mode,
+        },
+        prices,
+        async () => {
+          const options = cacheOptions(
+            cache ? context : { ...context, mode: "hybrid_rag" },
+            identity.provider,
+          );
+          const system: SystemModelMessage = {
+            role: "system",
+            content: context.systemPrefix,
+            ...(options.prefixOptions
+              ? { providerOptions: options.prefixOptions }
+              : {}),
+          };
+          const middleware = createNotebookGuardrailMiddleware({
+            ...guard,
+            onEvent,
+            allowedChunkIds: context.allowedChunkIds,
+            usedCitationCodes: new Set(),
           });
-        }),
+          const result = await generateText({
+            model: wrapLanguageModel({ model, middleware }),
+            instructions: system,
+            prompt: request,
+            maxRetries: modelCallOptions.maxRetries,
+            timeout: modelCallOptions.timeout.totalMs,
+            maxOutputTokens,
+            output: Output.object({ schema }),
+            ...(options.providerOptions
+              ? { providerOptions: options.providerOptions }
+              : {}),
+          });
+          const usage = {
+            provider: identity.provider,
+            model: identity.id,
+            inputTokens: result.usage.inputTokens ?? 0,
+            cachedInputTokens:
+              result.usage.inputTokenDetails.cacheReadTokens ?? 0,
+            outputTokens: result.usage.outputTokens ?? 0,
+          };
+          meter(usage);
+          const clean: unknown = JSON.parse(
+            JSON.stringify(result.output, (_key, field: unknown) => {
+              if (typeof field !== "string") return field;
+              return sanitizeStreamSegment(field, {
+                citation: (code) => context.allowedChunkIds.has(code),
+                redact: (rule) =>
+                  onEvent({ stage: "stream", action: "redact", rule }),
+              });
+            }),
+          );
+          return { result: schema.parse(clean), usage };
+        },
+        counts,
       );
-      return schema.parse(clean);
     });
   }
 
@@ -255,6 +279,7 @@ export function createStudioModels(
         schema,
         context,
         userTask("Generate the requested Studio artifact.", options),
+        artifactPromptVersions[type],
         8_192,
       );
       validateReferences(output, context.allowedChunkIds);
@@ -267,6 +292,7 @@ export function createStudioModels(
         chapterSchema,
         context,
         "Summarize this chapter.",
+        "audio-chapter-v1.0",
         4_096,
         false,
       );
@@ -284,6 +310,7 @@ export function createStudioModels(
         audioScriptShape,
         context,
         userTask("Write the two-host script.", options),
+        artifactPromptVersions.audio_overview,
         12_288,
       );
       return audioScriptSchema.parse(result);
@@ -298,6 +325,7 @@ export function createStudioModels(
         faithfulnessAuditSchema,
         context,
         "Audit these turns.",
+        "audio-verifier-v1.0",
         4_096,
         false,
       );
@@ -312,6 +340,7 @@ export function createStudioModels(
         rewriteSchema,
         context,
         "Rewrite the flagged turns.",
+        "audio-rewrite-v1.0",
         8_192,
         false,
       );

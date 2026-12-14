@@ -12,6 +12,7 @@ import {
 import { createSmokescreenFetch } from "@repo/security/ssrf";
 import type { Env } from "@repo/shared/env";
 import { AppError } from "@repo/shared/errors";
+import { queueTelemetry, withNotebookScope } from "@repo/shared/telemetry";
 import {
   INGESTION_QUEUE,
   ingestionJobSchema,
@@ -81,6 +82,7 @@ export function createIngestionRuntime(
   workerConnection.on("error", () => audit("ingestion.worker_redis_error"));
   const queue = new Queue<unknown, void>(INGESTION_QUEUE, {
     connection: redis,
+    telemetry: queueTelemetry,
     ...(prefix && { prefix }),
   });
   queue.on("error", () => audit("ingestion.queue_error"));
@@ -118,44 +120,51 @@ export function createIngestionRuntime(
       if (!result.success)
         throw new UnrecoverableError("INVALID_INGESTION_JOB");
       const task = result.data;
-      if (task.name === "purge-notebook") {
-        try {
-          await handlers.purge(task.data);
-        } catch {
-          throw new Error("NOTEBOOK_PURGE_FAILED");
-        }
-        return;
-      }
-      if (task.name === "summarize-source") {
-        try {
-          await handlers.summarize(task.data);
-        } catch {
-          throw new Error("SOURCE_SUMMARY_FAILED");
-        }
-        return;
-      }
-      try {
-        await handlers.ingest(task.data);
-      } catch (error) {
-        const failure =
-          error instanceof AppError
-            ? error
-            : new AppError("INTERNAL_ERROR", "Source ingestion failed.");
-        const terminal = failure.statusCode < 500;
-        if (terminal || job.attemptsMade + 1 >= (job.opts.attempts || 1)) {
+      return withNotebookScope(task.data, async () => {
+        if (task.name === "purge-notebook") {
           try {
-            await handlers.fail(task.data, failure);
+            await handlers.purge(task.data);
           } catch {
-            throw new Error("INGESTION_FAILURE_RECORD_FAILED");
+            throw new Error("NOTEBOOK_PURGE_FAILED");
           }
+          return;
         }
-        if (terminal) throw new UnrecoverableError(failure.code);
-        // BullMQ persists job errors, so keep upstream diagnostics out of Redis.
-        // eslint-disable-next-line preserve-caught-error
-        throw new Error(failure.code);
-      }
+        if (task.name === "summarize-source") {
+          try {
+            await handlers.summarize(task.data);
+          } catch {
+            throw new Error("SOURCE_SUMMARY_FAILED");
+          }
+          return;
+        }
+        try {
+          await handlers.ingest(task.data);
+        } catch (error) {
+          const failure =
+            error instanceof AppError
+              ? error
+              : new AppError("INTERNAL_ERROR", "Source ingestion failed.");
+          const terminal = failure.statusCode < 500;
+          if (terminal || job.attemptsMade + 1 >= (job.opts.attempts || 1)) {
+            try {
+              await handlers.fail(task.data, failure);
+            } catch {
+              throw new Error("INGESTION_FAILURE_RECORD_FAILED");
+            }
+          }
+          if (terminal) throw new UnrecoverableError(failure.code);
+          // BullMQ persists job errors, so keep upstream diagnostics out of Redis.
+          // eslint-disable-next-line preserve-caught-error
+          throw new Error(failure.code);
+        }
+      });
     },
-    { connection: workerConnection, concurrency: 2, ...(prefix && { prefix }) },
+    {
+      connection: workerConnection,
+      telemetry: queueTelemetry,
+      concurrency: 2,
+      ...(prefix && { prefix }),
+    },
   );
   worker.on("error", () => audit("ingestion.worker_error"));
   worker.on("failed", (job) =>

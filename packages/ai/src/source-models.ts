@@ -2,6 +2,7 @@ import { createHmac } from "node:crypto";
 import { setTimeout } from "node:timers/promises";
 import type { Env } from "@repo/shared/env";
 import { AppError } from "@repo/shared/errors";
+import { inGeneration } from "@repo/shared/telemetry";
 import { z } from "zod";
 import { countTokens, tokenPrefix } from "./chunker.js";
 
@@ -98,7 +99,8 @@ type ModelEnv = Pick<
   | "GOOGLE_GENERATIVE_AI_API_KEY"
   | "ANTHROPIC_API_KEY"
   | "CACHE_DELIMITER_SECRET"
->;
+> &
+  Partial<Pick<Env, "AI_MODEL_PRICES_PER_MILLION">>;
 
 function modelParts(identifier: string) {
   const parsed = /^(openai|google|anthropic):([a-zA-Z0-9._-]+)$/u.exec(
@@ -364,7 +366,20 @@ export function createSourceModels(
       env.AI_MODEL_FAST_FALLBACK,
     ])) {
       try {
-        return await modelSummary(model, markdown);
+        const { provider, modelId } = modelParts(model);
+        return await inGeneration(
+          "llm.source_summary",
+          {
+            provider,
+            model: modelId,
+            promptVersion: "source-summary-v1.0",
+          },
+          env.AI_MODEL_PRICES_PER_MILLION ?? {},
+          async () => {
+            const result = await modelSummary(model, markdown);
+            return { result, usage: result };
+          },
+        );
       } catch (error) {
         if (!(error instanceof Error)) throw unavailable();
       }

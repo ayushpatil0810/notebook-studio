@@ -1,7 +1,9 @@
 import { loadEnv } from "@repo/shared/env";
+import { startTelemetry } from "@repo/shared/telemetry-node";
 
 const env = loadEnv();
 if (!process.argv.includes("--check-env")) {
+  const telemetry = startTelemetry("notebook-worker", env);
   const { createIngestionRuntime } = await import("./runtime.js");
   const { createStudioRuntime } = await import("./studio/runtime.js");
   const runtime = createIngestionRuntime(env);
@@ -11,7 +13,13 @@ if (!process.argv.includes("--check-env")) {
     if (stopping) return;
     stopping = true;
     try {
-      await Promise.all([runtime.close(), studio.close()]);
+      const results = await Promise.allSettled([
+        runtime.close(),
+        studio.close(),
+      ]);
+      await telemetry.shutdown();
+      if (results.some(({ status }) => status === "rejected"))
+        throw new Error("Worker shutdown failed.");
     } catch {
       process.exitCode = 1;
       console.error(JSON.stringify({ event: "worker.shutdown_failed" }));

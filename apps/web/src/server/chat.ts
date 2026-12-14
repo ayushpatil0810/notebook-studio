@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { groundedChatPromptVersion } from "@repo/ai/context-router";
 import {
   createInputClassifier,
   createInputGuardrail,
@@ -15,6 +16,12 @@ import {
 } from "@repo/ai/models";
 import { messagesRepo, usageRepo, withTenant } from "@repo/db";
 import { AppError } from "@repo/shared/errors";
+import {
+  activeTraceId,
+  guardrailEvent,
+  startGeneration,
+  withNotebookScope,
+} from "@repo/shared/telemetry";
 import type { CitationRecord } from "@repo/shared/types";
 import {
   createUIMessageStream,
@@ -93,7 +100,18 @@ function metered(identity: ModelIdentity, usage: LanguageModelUsage): Meter {
 const insufficientEvidence =
   "I couldn't find information about that in your selected sources.";
 
-export async function streamNotebookChat(
+export function streamNotebookChat(
+  session: ApiContext,
+  notebookId: string,
+  input: z.infer<typeof chatRequest>,
+  signal: AbortSignal,
+) {
+  return withNotebookScope({ tenantId: session.tenantId, notebookId }, () =>
+    streamChat(session, notebookId, input, signal),
+  );
+}
+
+async function streamChat(
   session: ApiContext,
   notebookId: string,
   input: z.infer<typeof chatRequest>,
@@ -109,6 +127,7 @@ export async function streamNotebookChat(
   const threshold = env.LONG_CONTEXT_TOKEN_THRESHOLD;
   const counts: Record<string, number> = {};
   const onEvent = (event: GuardrailTelemetryEvent) => {
+    guardrailEvent(event.rule, event.action);
     counts[event.rule] = (counts[event.rule] ?? 0) + 1;
     if (event.action === "block" || event.rule === "classifier_unavailable")
       log.warn(event, "Chat input guardrail");
@@ -154,6 +173,7 @@ export async function streamNotebookChat(
           question,
           history,
           signal,
+          env.AI_MODEL_PRICES_PER_MILLION,
         );
         meters.push(metered(identity, usage));
         return query;
@@ -195,52 +215,69 @@ export async function streamNotebookChat(
     ? await registry.language(
         "flagship",
         async (model, identity) => {
-          const options = cacheOptions(routed, identity.provider);
-          const system: SystemModelMessage = {
-            role: "system",
-            content: routed.systemPrefix,
-            ...(options.prefixOptions
-              ? { providerOptions: options.prefixOptions }
-              : {}),
-          };
-          const response = streamText({
-            ...modelCallOptions,
-            model: wrapLanguageModel({ model, middleware }),
-            instructions: system,
-            messages: [
-              ...selection.history,
-              { role: "user", content: routed.volatileUserBlock },
-            ],
-            maxOutputTokens: 4096,
-            abortSignal: signal,
-            onError() {
-              log.warn(
-                { provider: identity.provider },
-                "Chat model stream interrupted",
-              );
+          const observation = startGeneration(
+            "llm.chat",
+            {
+              provider: identity.provider,
+              model: identity.id,
+              promptVersion: groundedChatPromptVersion,
+              retrievalMode: routed.mode,
             },
-            ...(options.providerOptions
-              ? { providerOptions: options.providerOptions }
-              : {}),
-          });
-          const cursor = response.fullStream[Symbol.asyncIterator]();
+            env.AI_MODEL_PRICES_PER_MILLION,
+          );
           try {
-            for (;;) {
-              const next = await cursor.next();
-              if (next.done)
-                throw new Error("Chat provider returned no completion.");
-              const part = next.value;
-              if (part.type === "error") throw part.error;
-              if (part.type === "abort")
-                throw new DOMException(
-                  "Chat model stream stopped.",
-                  "TimeoutError",
-                );
-              if (part.type === "text-delta" || part.type === "finish")
-                return { cursor, first: part, identity };
-            }
+            return await observation.run(async () => {
+              const options = cacheOptions(routed, identity.provider);
+              const system: SystemModelMessage = {
+                role: "system",
+                content: routed.systemPrefix,
+                ...(options.prefixOptions
+                  ? { providerOptions: options.prefixOptions }
+                  : {}),
+              };
+              const response = streamText({
+                ...modelCallOptions,
+                model: wrapLanguageModel({ model, middleware }),
+                instructions: system,
+                messages: [
+                  ...selection.history,
+                  { role: "user", content: routed.volatileUserBlock },
+                ],
+                maxOutputTokens: 4096,
+                abortSignal: signal,
+                onError() {
+                  log.warn(
+                    { provider: identity.provider },
+                    "Chat model stream interrupted",
+                  );
+                },
+                ...(options.providerOptions
+                  ? { providerOptions: options.providerOptions }
+                  : {}),
+              });
+              const cursor = response.fullStream[Symbol.asyncIterator]();
+              try {
+                for (;;) {
+                  const next = await cursor.next();
+                  if (next.done)
+                    throw new Error("Chat provider returned no completion.");
+                  const part = next.value;
+                  if (part.type === "error") throw part.error;
+                  if (part.type === "abort")
+                    throw new DOMException(
+                      "Chat model stream stopped.",
+                      "TimeoutError",
+                    );
+                  if (part.type === "text-delta" || part.type === "finish")
+                    return { cursor, first: part, identity, observation };
+                }
+              } catch (error) {
+                await cursor.return?.();
+                throw error;
+              }
+            });
           } catch (error) {
-            await cursor.return?.();
+            observation.finish(undefined, counts);
             throw error;
           }
         },
@@ -272,7 +309,8 @@ export async function streamNotebookChat(
 
       writer.write({ type: "start" });
       if (prepared) {
-        const { cursor, first, identity } = prepared;
+        const { cursor, first, identity, observation } = prepared;
+        let completedUsage: Meter | undefined;
         let part: TextStreamPart<ToolSet> = first;
         try {
           for (;;) {
@@ -287,6 +325,7 @@ export async function streamNotebookChat(
               if (part.finishReason === "error")
                 throw new Error("Chat generation failed.");
               const meter = metered(identity, part.totalUsage);
+              completedUsage = meter;
               cachedTokens = meter.cachedInputTokens ?? 0;
               meters.push(meter);
               if (part.finishReason === "length") finishReason = "length";
@@ -301,6 +340,7 @@ export async function streamNotebookChat(
           if (!signal.aborted) await registry.record(identity.provider, error);
           throw error;
         } finally {
+          observation.finish(completedUsage, counts);
           await cursor.return?.();
         }
       }
@@ -342,7 +382,7 @@ export async function streamNotebookChat(
             ...meter,
             userId,
             notebookId,
-            traceId: requestId,
+            traceId: activeTraceId() ?? requestId,
           });
         return assistant.id;
       });
