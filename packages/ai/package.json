@@ -23,6 +23,6 @@
     "@repo/shared": "workspace:*",
     "ai": "^7.1.5",
     "js-tiktoken": "^1.0.21",
-    "zod": "^3.25.76"
+    "zod": "^4.6.7"
   }
 }

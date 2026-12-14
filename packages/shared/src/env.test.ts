@@ -29,6 +29,14 @@ describe("loadEnv", () => {
       CLAMAV_PORT: 3310,
     });
     expect(config.OPENAI_API_KEY).toBeUndefined();
+    expect(loadEnv(localEnv)).toMatchObject({
+      AI_MODEL_PRICES_PER_MILLION: {},
+      CLAMAV_ENABLED: true,
+      GROUNDING_EVAL_ENABLED: false,
+      GUARDRAIL_TIMEOUT_MS: 800,
+      LONG_CONTEXT_TOKEN_THRESHOLD: 200000,
+      S3_FORCE_PATH_STYLE: false,
+    });
   });
 
   test("reports invalid key names without exposing their input values", () => {
