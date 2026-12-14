@@ -3,6 +3,13 @@ import { URL } from "node:url";
 const request = globalThis.fetch;
 globalThis.fetch = async (input, init) => {
   const url = new URL(input instanceof globalThis.Request ? input.url : input);
+  if (url.href === "https://classifier.example.test/sanitize")
+    return globalThis.Response.json({
+      sanitizationResult: {
+        invocationResult: "SUCCESS",
+        filterMatchState: "NO_MATCH_FOUND",
+      },
+    });
   if (url.hostname !== "generativelanguage.googleapis.com")
     return request(input, init);
   if (!url.pathname.endsWith(":streamGenerateContent"))
