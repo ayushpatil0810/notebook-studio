@@ -205,19 +205,19 @@ const webRoot = fileURLToPath(new URL("../../apps/web/", import.meta.url));
 const preload = new URL("model-fixture.mjs", import.meta.url).href;
 const server = spawn(
   process.execPath,
-  [
-    "--import",
-    preload,
-    "node_modules/next/dist/bin/next",
-    "start",
-    "--hostname",
-    "127.0.0.1",
-    "--port",
-    String(port),
-  ],
+  ["--import", preload, ".next/standalone/apps/web/server.js"],
   {
     cwd: webRoot,
-    env: { ...process.env, ...configuration },
+    env: {
+      ...process.env,
+      ...configuration,
+      HOSTNAME: "127.0.0.1",
+      PORT: String(port),
+      GUARDRAIL_PROVIDER: "model_armor",
+      GUARDRAIL_FAILURE_MODE: "fail_closed",
+      MODEL_ARMOR_URL: "https://classifier.example.test/sanitize",
+      MODEL_ARMOR_ACCESS_TOKEN: "fixture-only",
+    },
     stdio: "inherit",
     windowsHide: true,
   },

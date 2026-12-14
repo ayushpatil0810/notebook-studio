@@ -3,10 +3,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "node scripts/prepare-pdf-assets.mjs && next build",
+    "build": "node scripts/prepare-pdf-assets.mjs && next build && node scripts/prepare-standalone-assets.mjs",
     "dev": "node scripts/prepare-pdf-assets.mjs && node --env-file-if-exists=../../.env node_modules/next/dist/bin/next dev",
     "lint": "eslint --max-warnings 0 .",
-    "start": "node --env-file-if-exists=../../.env node_modules/next/dist/bin/next start",
+    "start": "node --env-file-if-exists=../../.env .next/standalone/apps/web/server.js",
     "test": "pnpm --filter @repo/db... --filter @repo/ai... build && vitest run --root ../.. --project web",
     "typecheck": "next typegen && tsc --noEmit"
   },
