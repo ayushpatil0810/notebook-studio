@@ -4,8 +4,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft,
   AudioLines,
-  BookOpen,
-  FileText,
   Library,
   MessageSquare,
   Settings2,
@@ -22,6 +20,7 @@ import {
 import { Group, Panel, Separator } from "react-resizable-panels";
 import { useStore } from "zustand";
 import { ChatPane } from "../../components/chat/chat-pane";
+import { SourcesPane } from "../../components/sources/sources-pane";
 import { api, messageFor, notebookUrl } from "./api";
 import { createWorkspaceState, type Pane, type WorkspaceStore } from "./state";
 import type { NotebookDetail } from "./types";
@@ -265,12 +264,10 @@ function WorkspaceContent({
   store: WorkspaceStore;
 }) {
   const connected = useNotebookEvents(id);
-  const selected = useStore(store, (state) => state.activeSourceIds);
   useEffect(
     () => store.getState().syncSources(detail.sources),
     [detail.sources, store],
   );
-  const ready = detail.sources.filter(({ status }) => status === "ready");
   return (
     <div className="workspace">
       <TopBar id={id} detail={detail} store={store} />
@@ -278,69 +275,12 @@ function WorkspaceContent({
         store={store}
         content={{
           sources: (
-            <>
-              <PaneHeader pane="sources">
-                <span
-                  className="live-marker"
-                  title={
-                    connected
-                      ? "Live updates connected"
-                      : "Reconnecting live updates"
-                  }
-                  data-live={connected}
-                />
-              </PaneHeader>
-              <div className="pane-scroll">
-                <label className="check-label source-select-all">
-                  <input
-                    type="checkbox"
-                    checked={
-                      ready.length > 0 &&
-                      ready.every(({ id }) => selected.has(id))
-                    }
-                    disabled={!ready.length}
-                    onChange={() =>
-                      store.getState().toggleAll(ready.map(({ id }) => id))
-                    }
-                  />
-                  Select all{" "}
-                  <span className="count-number">
-                    {selected.size}/{ready.length}
-                  </span>
-                </label>
-                {detail.sources.length === 0 && (
-                  <div className="panel-empty">
-                    <BookOpen size={23} />
-                    <p>Add a source to start exploring.</p>
-                  </div>
-                )}
-                <ul className="source-list">
-                  {detail.sources.map((source) => (
-                    <li className="source-row" key={source.id}>
-                      <label className="check-label">
-                        <input
-                          type="checkbox"
-                          aria-label={`Select ${source.title}`}
-                          disabled={source.status !== "ready"}
-                          checked={selected.has(source.id)}
-                          onChange={() =>
-                            store.getState().toggleSource(source.id)
-                          }
-                        />
-                        <FileText size={17} />
-                        <span>{source.title}</span>
-                      </label>
-                      <small
-                        className="source-status"
-                        data-status={source.status}
-                      >
-                        {source.status.replaceAll("_", " ")}
-                      </small>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </>
+            <SourcesPane
+              id={id}
+              sources={detail.sources}
+              store={store}
+              connected={connected}
+            />
           ),
           chat: <ChatPane id={id} detail={detail} store={store} />,
           studio: (
