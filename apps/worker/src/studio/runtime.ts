@@ -10,6 +10,7 @@ import { createStudioModels } from "@repo/ai/studio-artifacts";
 import { createTenantDatabase } from "@repo/db";
 import type { Env } from "@repo/shared/env";
 import { AppError } from "@repo/shared/errors";
+import { createGuardrailAlerts } from "@repo/shared/guardrail-alerts";
 import {
   guardrailEvent,
   queueTelemetry,
@@ -63,6 +64,12 @@ export function createStudioRuntime(
     );
   control.on("error", () => warning("studio.redis_error"));
   connection.on("error", () => warning("studio.worker_redis_error"));
+  const alerts = createGuardrailAlerts({
+    routingKey: env.GUARDRAIL_PAGERDUTY_ROUTING_KEY,
+    redis: control,
+    source: "notebook-studio-worker",
+    warn: (rule) => warning(`studio.alert_delivery_failed.${rule}`),
+  });
 
   const registry = createModelRegistry(
     env,
@@ -86,6 +93,8 @@ export function createStudioRuntime(
           rule: string;
         }) => {
           guardrailEvent(rule, action);
+          if (rule === "invalid_citation") void alerts.citations(1);
+          else void alerts.event({ rule, action });
           if (
             action === "block" ||
             action === "redact" ||

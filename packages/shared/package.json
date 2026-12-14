@@ -8,6 +8,7 @@
     "./citations": "./dist/citations.js",
     "./env": "./dist/env.js",
     "./errors": "./dist/errors.js",
+    "./guardrail-alerts": "./dist/guardrail-alerts.js",
     "./ingestion": "./dist/ingestion.js",
     "./studio-job": "./dist/studio-job.js",
     "./telemetry": "./dist/telemetry.js",
