@@ -23,6 +23,7 @@ const layout = z.object({
     json_content: z.object({
       pages: z
         .record(
+          z.string(),
           z.object({
             size: z.object({
               width: z.number().positive(),

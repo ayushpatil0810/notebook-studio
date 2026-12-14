@@ -39,6 +39,7 @@ const optionalHttpUrl = z.preprocess(
   httpUrl.optional(),
 );
 const pricing = z.record(
+  z.string(),
   z
     .object({
       input: z.number().finite().nonnegative(),
@@ -82,7 +83,7 @@ const envSchema = z
     S3_BUCKET: nonEmpty,
     S3_ACCESS_KEY_ID: nonEmpty,
     S3_SECRET_ACCESS_KEY: nonEmpty,
-    S3_FORCE_PATH_STYLE: flag.default("false"),
+    S3_FORCE_PATH_STYLE: flag.prefault("false"),
     GOOGLE_GENERATIVE_AI_API_KEY: optionalText,
     ANTHROPIC_API_KEY: optionalText,
     OPENAI_API_KEY: optionalText,
@@ -95,7 +96,7 @@ const envSchema = z
     AI_MODEL_RERANK: nonEmpty.default("cohere:rerank-v3.5"),
     BGE_RERANK_URL: optionalHttpUrl,
     BGE_RERANK_API_KEY: optionalText,
-    LONG_CONTEXT_TOKEN_THRESHOLD: positiveInteger.default("200000"),
+    LONG_CONTEXT_TOKEN_THRESHOLD: positiveInteger.prefault("200000"),
     LLAMAPARSE_API_KEY: optionalText,
     DOCLING_URL: optionalHttpUrl,
     FIRECRAWL_API_KEY: optionalText,
@@ -118,8 +119,8 @@ const envSchema = z
     CACHE_DELIMITER_SECRET: secret,
     SSRF_EGRESS_PROXY_URL: httpUrl,
     CLAMAV_HOST: nonEmpty.default("localhost"),
-    CLAMAV_PORT: positiveInteger.pipe(z.number().max(65535)).default("3310"),
-    CLAMAV_ENABLED: flag.default("true"),
+    CLAMAV_PORT: positiveInteger.pipe(z.number().max(65535)).prefault("3310"),
+    CLAMAV_ENABLED: flag.prefault("true"),
     GUARDRAIL_PROVIDER: z
       .enum(["lakera", "azure_prompt_shields", "model_armor", "mock"])
       .default("mock"),
@@ -128,7 +129,7 @@ const envSchema = z
     AZURE_CONTENT_SAFETY_KEY: optionalText,
     MODEL_ARMOR_URL: optionalHttpUrl,
     MODEL_ARMOR_ACCESS_TOKEN: optionalText,
-    GUARDRAIL_TIMEOUT_MS: positiveInteger.default("800"),
+    GUARDRAIL_TIMEOUT_MS: positiveInteger.prefault("800"),
     GUARDRAIL_PAGERDUTY_ROUTING_KEY: optionalText.pipe(
       z.string().length(32).optional(),
     ),
@@ -140,7 +141,7 @@ const envSchema = z
     LANGFUSE_BASE_URL: httpUrl.default("https://cloud.langfuse.com"),
     OTEL_EXPORTER_OTLP_ENDPOINT: optionalHttpUrl,
     AI_MODEL_PRICES_PER_MILLION: modelPrices,
-    GROUNDING_EVAL_ENABLED: flag.default("false"),
+    GROUNDING_EVAL_ENABLED: flag.prefault("false"),
     WORKER_POOL: z.enum(["all", "ingestion", "studio", "evals"]).default("all"),
     GROUNDING_JUDGE_MODEL: nonEmpty
       .regex(/^(openai|anthropic|google):[\w.-]+$/u)

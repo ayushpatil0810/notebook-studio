@@ -162,7 +162,7 @@ export function createStudioModels(
 ) {
   async function generate<T>(
     tier: "fast" | "flagship",
-    schema: z.ZodType<T, z.ZodTypeDef, unknown>,
+    schema: z.ZodType<T>,
     context: RoutedContext,
     request: string,
     promptVersion: string,
@@ -269,11 +269,7 @@ export function createStudioModels(
       context: RoutedContext,
       options: ArtifactOptions,
     ) {
-      const schema: z.ZodType<
-        Record<string, unknown>,
-        z.ZodTypeDef,
-        unknown
-      > = formats[type];
+      const schema: z.ZodType<Record<string, unknown>> = formats[type];
       const output = await generate(
         "flagship",
         schema,
