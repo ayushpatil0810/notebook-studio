@@ -4,3 +4,4 @@ CLAUDE.md
 docs/
 **/AGENTS.md
 pnpm-lock.yaml
+apps/web/public/pdf-assets/

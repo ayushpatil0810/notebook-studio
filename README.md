@@ -89,3 +89,7 @@ Run the live PDF, Markdown, and EICAR tests with `WORKER_INTEGRATION=1 pnpm test
 The worker process consumes both the ingestion and Studio queues. Audio mastering requires FFmpeg with the `loudnorm` filter and `libmp3lame`, plus ffprobe. Set `FFMPEG_PATH` and `FFPROBE_PATH` if the binaries are outside your PATH. Configure a TTS provider, its API key, and distinct voices for the two hosts using the [environment reference](docs/schemas/env.example). Audio jobs reserve workspace quota before synthesis and meter the measured MP3 duration when the finished artifact is saved.
 
 Start local PostgreSQL, Redis, and MinIO and apply the migrations before running `STUDIO_INTEGRATION=1 FFMPEG_INTEGRATION=1 pnpm test`. In PowerShell, set `$env:STUDIO_INTEGRATION = '1'` and `$env:FFMPEG_INTEGRATION = '1'` before running the command. The suite uses synthetic voices and exercises the real queue, quota, storage, and audio mastering.
+
+## Browser workspace tests
+
+Start PostgreSQL, Redis, MinIO, and ClamAV with the local Compose stack, initialize the MinIO bucket, and apply the database migrations. With FFmpeg and ffprobe available, run `pnpm exec playwright install chromium` and `pnpm test:e2e`. The browser suite serves the production build on loopback and uses deterministic model and speech fixtures with the real upload, indexing, and Studio queues. It uses Redis database 14 for its local queues. Set `PLAYWRIGHT_CHANNEL=msedge` to use an installed Microsoft Edge instead.

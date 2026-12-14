@@ -11,6 +11,7 @@ export default defineConfig(
     "**/coverage/**",
     "**/dist/**",
     "**/next-env.d.ts",
+    "apps/web/public/pdf-assets/**",
   ]),
   eslint.configs.recommended,
   ...tseslint.configs.recommended,
