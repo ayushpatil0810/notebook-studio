@@ -60,6 +60,7 @@ type ChatMessage = UIMessage<
   never,
   {
     "citation-map": Record<string, CitationRecord>;
+    "saved-message": { id: string };
     "retrieval-meta": {
       mode: "context_cache" | "hybrid_rag";
       cachedTokens: number;
@@ -314,14 +315,14 @@ export async function streamNotebookChat(
         if (record) citations.set(code, record);
       }
       const citationList = [...citations.values()];
-      await withTenant(tenantId, async (tx) => {
+      const assistantId = await withTenant(tenantId, async (tx) => {
         const turn = { userId, activeSourceIds };
         await messagesRepo.append(tx, notebookId, {
           ...turn,
           role: "user",
           content: question,
         });
-        await messagesRepo.append(tx, notebookId, {
+        const assistant = await messagesRepo.append(tx, notebookId, {
           ...turn,
           role: "assistant",
           content: answer,
@@ -343,11 +344,13 @@ export async function streamNotebookChat(
             notebookId,
             traceId: requestId,
           });
+        return assistant.id;
       });
       writer.write({
         type: "data-citation-map",
         data: Object.fromEntries(citations),
       });
+      writer.write({ type: "data-saved-message", data: { id: assistantId } });
       writer.write({
         type: "data-retrieval-meta",
         data: { mode: routed.mode, cachedTokens, latencyMs: retrievalLatency },
