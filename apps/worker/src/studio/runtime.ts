@@ -156,6 +156,7 @@ export function createStudioRuntime(
   worker.on("failed", () => warning("studio.job_failed"));
   return {
     worker,
+    isReady: () => worker.isRunning() && connection.status === "ready",
     async close() {
       try {
         await worker.close();

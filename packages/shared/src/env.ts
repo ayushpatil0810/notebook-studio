@@ -138,11 +138,15 @@ const envSchema = z
     OTEL_EXPORTER_OTLP_ENDPOINT: optionalHttpUrl,
     AI_MODEL_PRICES_PER_MILLION: modelPrices,
     GROUNDING_EVAL_ENABLED: flag.default("false"),
+    WORKER_POOL: z.enum(["all", "ingestion", "studio", "evals"]).default("all"),
     GROUNDING_JUDGE_MODEL: nonEmpty
       .regex(/^(openai|anthropic|google):[\w.-]+$/u)
       .default("google:gemini-2.5-flash"),
   })
   .superRefine((config, context) => {
+    if (config.WORKER_POOL === "evals" && !config.GROUNDING_EVAL_ENABLED) {
+      context.addIssue({ code: "custom", path: ["GROUNDING_EVAL_ENABLED"] });
+    }
     if (
       Boolean(config.LANGFUSE_PUBLIC_KEY) !==
         Boolean(config.LANGFUSE_SECRET_KEY) ||

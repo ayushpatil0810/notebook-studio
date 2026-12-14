@@ -2,6 +2,7 @@ import {
   PHASE_DEVELOPMENT_SERVER,
   PHASE_PRODUCTION_SERVER,
 } from "next/constants.js";
+import { fileURLToPath, URL } from "node:url";
 
 export default async function nextConfig(phase) {
   if (phase === PHASE_DEVELOPMENT_SERVER || phase === PHASE_PRODUCTION_SERVER) {
@@ -11,5 +12,9 @@ export default async function nextConfig(phase) {
     requireAuthDatabaseUrl();
   }
 
-  return { serverExternalPackages: ["@repo/shared", "ioredis"] };
+  return {
+    output: "standalone",
+    outputFileTracingRoot: fileURLToPath(new URL("../../", import.meta.url)),
+    serverExternalPackages: ["@repo/shared", "ioredis"],
+  };
 }
