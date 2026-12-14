@@ -9,6 +9,7 @@ import { AppError } from "@repo/shared/errors";
 import { handleApi } from "@web/server/api";
 import { readJson } from "@web/server/api-input";
 import { publicArtifact } from "@web/server/artifacts";
+import { webEnv } from "@web/server/env";
 import { deliverDispatch, dispatchKey } from "@web/server/dispatch";
 import {
   notebookId,
@@ -27,6 +28,7 @@ export function GET(request: Request, context: NotebookContext) {
       const artifacts = await artifactsRepo.list(tx, id);
       return {
         notebook: publicNotebook(notebook),
+        tokenThreshold: webEnv().LONG_CONTEXT_TOKEN_THRESHOLD,
         sources: sources.map(
           ({
             id,
@@ -38,6 +40,8 @@ export function GET(request: Request, context: NotebookContext) {
             durationSeconds,
             tokenCount,
             errorCode,
+            originalUrl,
+            suggestedQuestions,
           }) => ({
             id,
             type,
@@ -48,6 +52,8 @@ export function GET(request: Request, context: NotebookContext) {
             durationSeconds,
             tokenCount,
             errorCode,
+            originalUrl,
+            suggestedQuestions,
           }),
         ),
         artifacts: artifacts.map(publicArtifact),

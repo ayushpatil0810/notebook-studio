@@ -1,0 +1,221 @@
+.chat-scroll {
+  background: var(--paper);
+  display: flex;
+  flex-direction: column;
+}
+.chat-thread {
+  display: flex;
+  flex-direction: column;
+  gap: 1.35rem;
+  width: min(100%, 760px);
+  margin: 0 auto;
+  padding: 1.3rem max(1rem, 6%) 1.5rem;
+}
+.chat-thread > .button {
+  align-self: center;
+}
+.chat-message {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 0.95rem;
+}
+.user-message {
+  align-self: flex-end;
+  max-width: min(90%, 58ch);
+  white-space: pre-wrap;
+  background: var(--tint);
+  border-radius: 0.85rem 0.85rem 0.25rem 0.85rem;
+  padding: 0.68rem 0.9rem;
+  line-height: 1.55;
+}
+.answer-label {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.8rem;
+  margin-bottom: 0.48rem;
+}
+.answer-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 1.55rem;
+  height: 1.55rem;
+  border-radius: 0.42rem;
+  color: var(--accent);
+  background: var(--tint);
+}
+.answer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  margin-top: 0.45rem;
+  color: var(--muted);
+}
+.answer-actions .button {
+  min-height: 1.95rem;
+  font-size: 0.76rem;
+  padding-inline: 0.4rem;
+  color: var(--muted);
+}
+.starter-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-top: 1.15rem;
+}
+.starter-list .button {
+  white-space: normal;
+  text-align: left;
+  justify-content: flex-start;
+  color: var(--accent);
+}
+.thinking {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.composer-area {
+  background: var(--paper);
+  padding: 0.55rem max(1rem, 6%) 1rem;
+}
+.composer-area > .inline-error {
+  margin: 0 auto 0.3rem;
+  max-width: 760px;
+}
+.composer {
+  margin: 0 auto;
+  max-width: 760px;
+  background: var(--paper);
+  border: 1px solid #c9d8cd;
+  border-radius: 0.9rem;
+  padding: 0.48rem;
+}
+.composer:focus-within {
+  border-color: var(--accent);
+}
+.composer textarea {
+  display: block;
+  border: 0;
+  resize: vertical;
+  min-height: 3.2rem;
+  max-height: 10rem;
+  padding: 0.42rem 0.42rem 0.25rem;
+}
+.composer textarea:focus-visible {
+  outline: none;
+}
+.composer-controls {
+  padding: 0.2rem 0.1rem 0.04rem;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem 0.65rem;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.composer-controls .check-label {
+  font-size: 0.73rem;
+  font-weight: 640;
+}
+.composer-mode {
+  font-size: 0.72rem;
+  color: var(--accent);
+  font-weight: 680;
+  margin-left: auto;
+}
+.composer-mode span {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.composer-controls .icon-button {
+  margin-left: auto;
+}
+.markdown {
+  line-height: 1.62;
+  overflow-wrap: anywhere;
+}
+.markdown > * + * {
+  margin-top: 0.62rem;
+}
+.markdown :is(h1, h2, h3, h4) {
+  margin-top: 1.08rem;
+  margin-bottom: 0.36rem;
+}
+.markdown h1 {
+  font-size: 1.44em;
+}
+.markdown h2 {
+  font-size: 1.25em;
+}
+.markdown h3 {
+  font-size: 1.1em;
+}
+.markdown :is(ol, ul) {
+  padding-left: 1.35rem;
+}
+.markdown pre {
+  padding: 0.65rem;
+  background: var(--wash);
+  overflow: auto;
+  border-radius: 0.45rem;
+}
+.markdown code {
+  background: var(--wash);
+  border-radius: 0.22rem;
+  padding: 0.08em 0.2em;
+}
+.markdown table {
+  display: block;
+  overflow: auto;
+  border-collapse: collapse;
+}
+.markdown :is(td, th) {
+  padding: 0.3rem 0.55rem;
+  border: 1px solid var(--line);
+}
+.markdown blockquote {
+  margin-left: 0;
+  padding-left: 0.85rem;
+  border-left: 2px solid var(--line);
+  color: var(--muted);
+}
+.citation-badge {
+  display: inline;
+  vertical-align: baseline;
+  padding: 0.07rem 0.29rem;
+  margin-inline: 0.12rem;
+  border-radius: 0.38rem;
+  border: 1px solid #c8dfcf;
+  color: #17503d;
+  background: var(--tint);
+  font-size: 0.74em;
+  font-weight: 780;
+  white-space: nowrap;
+}
+.citation-badge:hover {
+  background: #cce8d4;
+}
+.citation-preview {
+  z-index: 50;
+  display: grid;
+  gap: 0.28rem;
+  width: min(17rem, 85vw);
+  padding: 0.78rem;
+  border-radius: 0.72rem;
+  background: white;
+  box-shadow: 0 0.6rem 1.8rem #162d2336;
+  font-size: 0.82rem;
+  overflow-wrap: anywhere;
+}
+.citation-preview span,
+.citation-preview p {
+  color: var(--muted);
+  font-size: 0.79rem;
+}
+@media (max-width: 540px) {
+  .composer-controls .composer-mode span {
+    display: none;
+  }
+  .chat-thread {
+    gap: 1rem;
+  }
+}

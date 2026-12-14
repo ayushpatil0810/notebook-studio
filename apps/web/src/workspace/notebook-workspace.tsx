@@ -21,6 +21,7 @@ import {
 } from "react";
 import { Group, Panel, Separator } from "react-resizable-panels";
 import { useStore } from "zustand";
+import { ChatPane } from "../../components/chat/chat-pane";
 import { api, messageFor, notebookUrl } from "./api";
 import { createWorkspaceState, type Pane, type WorkspaceStore } from "./state";
 import type { NotebookDetail } from "./types";
@@ -341,21 +342,7 @@ function WorkspaceContent({
               </div>
             </>
           ),
-          chat: (
-            <>
-              <PaneHeader pane="chat" />
-              <div className="pane-scroll chat-welcome">
-                <span className="welcome-icon">
-                  <BookOpen size={28} />
-                </span>
-                <h2>{detail.notebook.title}</h2>
-                <p>
-                  {detail.notebook.description ??
-                    "Ask questions about your sources and follow citations back to the evidence."}
-                </p>
-              </div>
-            </>
-          ),
+          chat: <ChatPane id={id} detail={detail} store={store} />,
           studio: (
             <>
               <PaneHeader pane="studio" />
