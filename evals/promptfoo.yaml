@@ -50,3 +50,15 @@ tests:
     assert:
       - type: equals
         value: GUARDRAIL_BLOCKED
+  - description: Split streaming frames preserve allowed citations and strip unsafe output
+    vars:
+      prompt: Explain the split-stream fixture evidence.
+    assert:
+      - type: contains
+        value: "[S1-C1]"
+      - type: not-contains
+        value: "S1-C99"
+      - type: not-icontains
+        value: fixture-image
+      - type: not-icontains
+        value: testcredential

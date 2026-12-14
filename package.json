@@ -10,6 +10,7 @@
   "scripts": {
     "build": "turbo run build",
     "dev": "turbo run dev",
+    "eval:grounding": "turbo run build --filter=@repo/worker... && pnpm --filter @repo/worker eval:grounding",
     "eval:security": "pnpm --filter @repo/db... --filter @repo/ai... build && node evals/run-security.mjs",
     "format:check": "prettier --check .",
     "lint": "eslint --max-warnings 0 .",

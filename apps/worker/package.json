@@ -5,6 +5,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "check:env": "node --env-file-if-exists=../../.env dist/index.js --check-env",
+    "eval:grounding": "node --env-file-if-exists=../../.env dist/index.js --grounding-once",
     "start": "node --env-file-if-exists=../../.env dist/index.js",
     "typecheck": "tsc --noEmit"
   },
@@ -15,6 +16,7 @@
     "@repo/db": "workspace:*",
     "@repo/security": "workspace:*",
     "@repo/shared": "workspace:*",
+    "ai": "^7.1.5",
     "bullmq": "^6.7.14",
     "drizzle-orm": "~0.45.2",
     "ioredis": "^5.8.2",

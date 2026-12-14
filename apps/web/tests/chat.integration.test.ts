@@ -394,7 +394,7 @@ describe.skipIf(!liveEnabled)("notebook chat stream", () => {
             }),
           })
           .parse(JSON.parse(await readFile(report, "utf8")));
-        expect(stats).toEqual({ successes: 5, failures: 0, errors: 0 });
+        expect(stats).toEqual({ successes: 6, failures: 0, errors: 0 });
         console.info(`Promptfoo passed ${stats.successes} security cases.`);
       } finally {
         try {
