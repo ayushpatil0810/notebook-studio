@@ -23,17 +23,16 @@ function safeUrl(value: string) {
 
 export function SafeMarkdown({
   markdown,
-  citations = {},
+  citations,
   onInspect,
 }: {
   markdown: string;
   citations?: Readonly<Record<string, CitationRecord>>;
   onInspect?(citation: CitationRecord): void;
 }) {
-  const { normalizedMarkdown, ordered } = extractDisplayCitations(
-    markdown,
-    citations,
-  );
+  const { normalizedMarkdown, ordered } = citations
+    ? extractDisplayCitations(markdown, citations)
+    : { normalizedMarkdown: markdown, ordered: [] };
   return (
     <div className="markdown">
       <Markdown

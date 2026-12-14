@@ -14,3 +14,4 @@ playwright-report/
 .env.*
 !.env.example
 apps/web/next-env.d.ts
+apps/web/public/pdf-assets/
