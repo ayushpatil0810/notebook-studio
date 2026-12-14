@@ -1,4 +1,5 @@
 import { AppError } from "@repo/shared/errors";
+import { inGeneration, type ModelPrices } from "@repo/shared/telemetry";
 import { generateText, Output } from "ai";
 import {
   buildContext,
@@ -18,25 +19,45 @@ export function rewriteChatQuery(
   question: string,
   history: readonly ConversationMessage[],
   abortSignal: AbortSignal,
+  prices: ModelPrices = {},
 ) {
   return registry.language(
     "fast",
-    async (model, identity) => {
-      const result = await generateText({
-        model,
-        instructions: queryRewriterPrompt,
-        prompt: JSON.stringify({ history, question }),
-        output: Output.object({ schema: rewrittenQuerySchema }),
-        maxRetries: modelCallOptions.maxRetries,
-        timeout: 12_000,
-        maxOutputTokens: 1024,
-        abortSignal,
-        ...(identity.provider === "openai"
-          ? { providerOptions: { openai: { store: false } } }
-          : {}),
-      });
-      return { query: result.output, identity, usage: result.usage };
-    },
+    (model, identity) =>
+      inGeneration(
+        "llm.rewrite_query",
+        {
+          provider: identity.provider,
+          model: identity.id,
+          promptVersion: "query-rewriter-v1.0",
+          retrievalMode: "hybrid_rag",
+        },
+        prices,
+        async () => {
+          const result = await generateText({
+            model,
+            instructions: queryRewriterPrompt,
+            prompt: JSON.stringify({ history, question }),
+            output: Output.object({ schema: rewrittenQuerySchema }),
+            maxRetries: modelCallOptions.maxRetries,
+            timeout: 12_000,
+            maxOutputTokens: 1024,
+            abortSignal,
+            ...(identity.provider === "openai"
+              ? { providerOptions: { openai: { store: false } } }
+              : {}),
+          });
+          return {
+            result: { query: result.output, identity, usage: result.usage },
+            usage: {
+              inputTokens: result.usage.inputTokens ?? 0,
+              cachedInputTokens:
+                result.usage.inputTokenDetails.cacheReadTokens ?? 0,
+              outputTokens: result.usage.outputTokens ?? 0,
+            },
+          };
+        },
+      ),
     abortSignal,
   );
 }

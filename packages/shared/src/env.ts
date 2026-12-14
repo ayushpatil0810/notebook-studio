@@ -38,6 +38,27 @@ const optionalHttpUrl = z.preprocess(
   (value) => (value === "" ? undefined : value),
   httpUrl.optional(),
 );
+const pricing = z.record(
+  z
+    .object({
+      input: z.number().finite().nonnegative(),
+      cachedInput: z.number().finite().nonnegative(),
+      output: z.number().finite().nonnegative(),
+    })
+    .strict(),
+);
+const modelPrices = z
+  .string()
+  .default("{}")
+  .transform((value, ctx): unknown => {
+    try {
+      return JSON.parse(value);
+    } catch {
+      ctx.addIssue({ code: "custom", message: "Expected a JSON object" });
+      return z.NEVER;
+    }
+  })
+  .pipe(pricing);
 
 const envSchema = z
   .object({
@@ -115,8 +136,18 @@ const envSchema = z
     LANGFUSE_SECRET_KEY: optionalText,
     LANGFUSE_BASE_URL: httpUrl.default("https://cloud.langfuse.com"),
     OTEL_EXPORTER_OTLP_ENDPOINT: optionalHttpUrl,
+    AI_MODEL_PRICES_PER_MILLION: modelPrices,
   })
   .superRefine((config, context) => {
+    if (
+      Boolean(config.LANGFUSE_PUBLIC_KEY) !==
+      Boolean(config.LANGFUSE_SECRET_KEY)
+    ) {
+      context.addIssue({
+        code: "custom",
+        path: ["LANGFUSE_PUBLIC_KEY", "LANGFUSE_SECRET_KEY"],
+      });
+    }
     if (config.NODE_ENV === "production" && !config.CLAMAV_ENABLED) {
       context.addIssue({ code: "custom", path: ["CLAMAV_ENABLED"] });
     }

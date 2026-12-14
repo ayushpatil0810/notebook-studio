@@ -11,5 +11,5 @@ export default async function nextConfig(phase) {
     requireAuthDatabaseUrl();
   }
 
-  return {};
+  return { serverExternalPackages: ["@repo/shared", "ioredis"] };
 }

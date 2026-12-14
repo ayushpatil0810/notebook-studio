@@ -2,6 +2,8 @@ import { createHash, createHmac } from "node:crypto";
 import type { CitationRecord } from "@repo/shared/types";
 import { groundedChatPrompt } from "./prompts/grounded-chat.js";
 
+export { groundedChatPromptVersion } from "./prompts/grounded-chat.js";
+
 export const LONG_CONTEXT_TOKEN_THRESHOLD = 200_000;
 
 export interface ContextSource {

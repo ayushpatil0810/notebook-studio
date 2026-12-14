@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import {
   createInputClassifier,
   createInputGuardrail,
@@ -11,6 +10,11 @@ import { createStudioModels } from "@repo/ai/studio-artifacts";
 import { createTenantDatabase } from "@repo/db";
 import type { Env } from "@repo/shared/env";
 import { AppError } from "@repo/shared/errors";
+import {
+  guardrailEvent,
+  queueTelemetry,
+  withNotebookScope,
+} from "@repo/shared/telemetry";
 import {
   STUDIO_QUEUE,
   studioJobSchema,
@@ -81,6 +85,7 @@ export function createStudioRuntime(
           action: string;
           rule: string;
         }) => {
+          guardrailEvent(rule, action);
           if (
             action === "block" ||
             action === "redact" ||
@@ -101,6 +106,7 @@ export function createStudioRuntime(
           env.CACHE_DELIMITER_SECRET,
           { checkInput, onEvent },
           meter,
+          env.AI_MODEL_PRICES_PER_MILLION,
         );
       }),
     masterAudio: masterAudio ?? createAudioMaster(env),
@@ -113,9 +119,7 @@ export function createStudioRuntime(
     },
     onPruned(ref, count) {
       warning("studio.audio_unsupported_turns_removed", ref, count);
-      void recordPrunedWarning(env, ref, count).catch(() =>
-        warning("studio.langfuse_unavailable", ref),
-      );
+      guardrailEvent("unsupported_audio_turns_removed", "redact");
     },
   });
   const worker = new Worker<unknown, void>(
@@ -127,9 +131,9 @@ export function createStudioRuntime(
       });
       if (!parsed.success) throw new UnrecoverableError("INVALID_STUDIO_JOB");
       try {
-        await process(
-          parsed.data.data,
-          job.attemptsMade + 1 >= (job.opts.attempts || 1),
+        const task = parsed.data.data;
+        await withNotebookScope(task, () =>
+          process(task, job.attemptsMade + 1 >= (job.opts.attempts || 1)),
         );
       } catch (error) {
         if (error instanceof AppError && error.statusCode < 500)
@@ -141,7 +145,12 @@ export function createStudioRuntime(
         );
       }
     },
-    { connection, concurrency: 1, ...(prefix ? { prefix } : {}) },
+    {
+      connection,
+      telemetry: queueTelemetry,
+      concurrency: 1,
+      ...(prefix ? { prefix } : {}),
+    },
   );
   worker.on("error", () => warning("studio.worker_error"));
   worker.on("failed", () => warning("studio.job_failed"));
@@ -158,49 +167,4 @@ export function createStudioRuntime(
       }
     },
   };
-}
-
-async function recordPrunedWarning(env: Env, ref: ArtifactRef, count: number) {
-  if (!env.LANGFUSE_PUBLIC_KEY || !env.LANGFUSE_SECRET_KEY) return;
-  const traceId = ref.artifactId.replaceAll("-", "");
-  const auth = Buffer.from(
-    `${env.LANGFUSE_PUBLIC_KEY}:${env.LANGFUSE_SECRET_KEY}`,
-  ).toString("base64");
-  const timestamp = new Date().toISOString();
-  const response = await fetch(
-    new URL("/api/public/ingestion", env.LANGFUSE_BASE_URL),
-    {
-      method: "POST",
-      headers: {
-        authorization: `Basic ${auth}`,
-        "content-type": "application/json",
-      },
-      redirect: "error",
-      signal: AbortSignal.timeout(2_500),
-      body: JSON.stringify({
-        batch: [
-          {
-            id: randomUUID(),
-            type: "trace-create",
-            timestamp,
-            body: { id: traceId, name: "audio-overview" },
-          },
-          {
-            id: randomUUID(),
-            type: "event-create",
-            timestamp,
-            body: {
-              id: randomUUID().replaceAll("-", ""),
-              traceId,
-              name: "audio-unsupported-turns-removed",
-              level: "WARNING",
-              metadata: { count },
-            },
-          },
-        ],
-      }),
-    },
-  );
-  await response.body?.cancel();
-  if (!response.ok) throw new Error("Studio telemetry was unavailable.");
 }

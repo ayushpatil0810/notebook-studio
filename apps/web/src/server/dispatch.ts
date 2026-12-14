@@ -1,5 +1,6 @@
 import { dispatchRepo, withTenant } from "@repo/db";
 import { AppError } from "@repo/shared/errors";
+import { queueTelemetry } from "@repo/shared/telemetry";
 import {
   dispatchSchema,
   INGESTION_QUEUE,
@@ -27,7 +28,7 @@ export function ingestionQueue() {
   if (!queue) {
     queue = new Queue<QueuedJob["data"], unknown, QueuedJob["name"]>(
       INGESTION_QUEUE,
-      { connection: redisClient() },
+      { connection: redisClient(), telemetry: queueTelemetry },
     );
     queue.on("error", () =>
       appLogger().warn(
@@ -45,7 +46,10 @@ export function dispatchKey(name: NotebookDispatch["name"], id: string) {
 
 export function studioQueue() {
   if (!studio) {
-    studio = new Queue(STUDIO_QUEUE, { connection: redisClient() });
+    studio = new Queue(STUDIO_QUEUE, {
+      connection: redisClient(),
+      telemetry: queueTelemetry,
+    });
     studio.on("error", () =>
       appLogger().warn({ service: "studio-queue" }, "Queue connection error"),
     );
