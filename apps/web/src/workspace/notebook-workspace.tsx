@@ -3,7 +3,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft,
-  AudioLines,
   Library,
   MessageSquare,
   Settings2,
@@ -21,6 +20,7 @@ import { Group, Panel, Separator } from "react-resizable-panels";
 import { useStore } from "zustand";
 import { ChatPane } from "../../components/chat/chat-pane";
 import { SourcesPane } from "../../components/sources/sources-pane";
+import { StudioPane } from "../../components/studio/studio-pane";
 import { api, messageFor, notebookUrl } from "./api";
 import { createWorkspaceState, type Pane, type WorkspaceStore } from "./state";
 import type { NotebookDetail } from "./types";
@@ -36,25 +36,6 @@ function subscribe(callback: () => void) {
   const media = matchMedia(desktopQuery);
   media.addEventListener("change", callback);
   return () => media.removeEventListener("change", callback);
-}
-
-export function PaneHeader({
-  pane,
-  children,
-}: {
-  pane: Pane;
-  children?: ReactNode;
-}) {
-  const { title, Icon } = panes.find(({ id }) => id === pane) ?? panes[1];
-  return (
-    <header className="pane-heading">
-      <div className="pane-title">
-        <Icon size={18} aria-hidden="true" />
-        <h2>{title}</h2>
-      </div>
-      {children}
-    </header>
-  );
 }
 
 function PaneLayout({
@@ -283,23 +264,7 @@ function WorkspaceContent({
             />
           ),
           chat: <ChatPane id={id} detail={detail} store={store} />,
-          studio: (
-            <>
-              <PaneHeader pane="studio" />
-              <div className="pane-scroll studio-content">
-                <div className="audio-intro">
-                  <AudioLines size={24} />
-                  <h3>Audio Overview</h3>
-                  <p>Listen to a two-host briefing of your selected sources.</p>
-                </div>
-                {detail.artifacts.map(({ id, title, status }) => (
-                  <p key={id}>
-                    {title} <small>{status}</small>
-                  </p>
-                ))}
-              </div>
-            </>
-          ),
+          studio: <StudioPane id={id} detail={detail} store={store} />,
         }}
       />
     </div>

@@ -1,0 +1,337 @@
+.studio-content {
+  display: grid;
+  align-content: start;
+  gap: 0.75rem;
+}
+.audio-intro {
+  padding: 1rem;
+}
+.audio-intro .audio-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 2.35rem;
+  height: 2.35rem;
+  border-radius: 0.65rem;
+  background: #d1e7d8;
+}
+.audio-intro .button {
+  margin-top: 0.7rem;
+  min-height: 2rem;
+  font-size: 0.79rem;
+}
+.studio-tools {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+.studio-tool {
+  display: flex;
+  align-items: center;
+  gap: 0.36rem;
+  min-height: 2.66rem;
+  min-width: 0;
+  border: 1px solid transparent;
+  border-radius: 0.6rem;
+  color: #245445;
+  background: #eaf2e9;
+  padding: 0.38rem 0.42rem;
+  font-size: 0.76rem;
+  font-weight: 720;
+  text-align: left;
+}
+.studio-tool:hover:not(:disabled) {
+  border-color: currentColor;
+}
+.studio-tool svg {
+  flex: none;
+}
+.studio-tool span {
+  min-width: 0;
+  flex: 1;
+}
+.studio-tool[data-tone="ochre"] {
+  background: #f8eedf;
+  color: #704b20;
+}
+.studio-tool[data-tone="sky"] {
+  background: #e7f2f5;
+  color: #24566a;
+}
+.studio-tool[data-tone="lilac"] {
+  background: #eeedf7;
+  color: #4c4b77;
+}
+.studio-hint {
+  font-size: 0.77rem;
+  color: var(--muted);
+}
+.saved-artifacts {
+  border-top: 1px solid var(--line);
+  padding-top: 0.5rem;
+}
+.saved-artifacts header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.4rem;
+}
+.saved-artifacts h3 {
+  font-size: 0.9rem;
+}
+.saved-artifacts header .button {
+  min-height: 2rem;
+  padding-inline: 0.45rem;
+  font-size: 0.76rem;
+}
+.saved-artifacts > p {
+  font-size: 0.78rem;
+  padding-top: 0.3rem;
+}
+.saved-artifacts ul {
+  padding: 0;
+  list-style: none;
+}
+.artifact-row {
+  border-bottom: 1px solid var(--line);
+  padding-block: 0.2rem;
+}
+.artifact-row > small {
+  padding-left: 2rem;
+}
+.artifact-open {
+  display: flex;
+  gap: 0.55rem;
+  align-items: center;
+  width: 100%;
+  border: 0;
+  border-radius: 0.55rem;
+  background: transparent;
+  text-align: left;
+  padding: 0.46rem 0.4rem;
+}
+.artifact-open:hover:not(:disabled) {
+  background: var(--tint);
+}
+.artifact-open svg {
+  flex: none;
+  color: var(--accent);
+}
+.artifact-open span {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 0.16rem;
+}
+.artifact-open strong {
+  font-size: 0.82rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.artifact-open small {
+  font-size: 0.7rem;
+  color: var(--muted);
+}
+.artifact-reader details {
+  border: 1px solid var(--line);
+  border-radius: 0.65rem;
+  padding: 0.65rem 0.75rem;
+}
+.artifact-reader details summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+.artifact-reader details[open] .markdown {
+  padding-top: 0.5rem;
+}
+.artifact-reader h3 {
+  font-size: 1rem;
+}
+.artifact-reader ul {
+  padding-left: 1.2rem;
+}
+.artifact-reader dd {
+  margin-left: 0;
+  margin-bottom: 0.6rem;
+}
+.artifact-reader dt {
+  font-weight: 700;
+}
+.artifact-refs,
+.export-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin-top: 0.35rem;
+}
+.artifact-refs .citation-badge {
+  margin-inline: 0;
+}
+.timeline-list {
+  padding: 0;
+  display: grid;
+  gap: 0.65rem;
+  list-style: none;
+}
+.timeline-list li {
+  display: grid;
+  gap: 0.3rem;
+  border: 1px solid var(--line);
+  border-radius: 0.65rem;
+  padding: 0.75rem;
+}
+.timeline-list li time {
+  color: var(--accent);
+  font-weight: 700;
+  font-size: 0.8rem;
+}
+.timeline-list li h3 {
+  font-size: 1rem;
+}
+.mind-map-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(12.5rem, 27%);
+  gap: 0.75rem;
+}
+.mind-map-canvas {
+  height: clamp(18rem, 53vh, 35rem);
+  min-width: 0;
+  background: var(--shelf);
+  border: 1px solid var(--line);
+  border-radius: 0.7rem;
+  overflow: hidden;
+}
+.mind-map-canvas .react-flow__node {
+  font-family: inherit;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  border-color: #a7c4af;
+}
+.mind-map-canvas .react-flow__node.mind-map-root {
+  background: var(--accent);
+  color: white;
+  border-color: var(--accent);
+}
+.mind-map-canvas .react-flow__node.selected {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.mind-map-detail {
+  display: grid;
+  min-width: 0;
+  align-content: start;
+  gap: 0.55rem;
+}
+.mind-map-detail .button {
+  white-space: normal;
+}
+.overview-player-controls {
+  padding: 0.5rem 0.65rem;
+  border-radius: 0.65rem;
+  background: var(--tint);
+}
+.overview-player-controls audio:not([controls]) {
+  display: none;
+}
+.overview-player-controls audio[controls] {
+  width: 100%;
+}
+.play-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.46rem;
+  font-size: 0.76rem;
+}
+.play-controls span {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.play-controls input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.play-controls select {
+  width: auto;
+  padding: 0.26rem;
+}
+.overview-player h3 {
+  font-size: 0.95rem;
+}
+.overview-transcript {
+  overflow: auto;
+  max-height: 38vh;
+  display: grid;
+  gap: 0.22rem;
+  border: 1px solid var(--line);
+  border-radius: 0.65rem;
+  padding: 0.45rem;
+}
+.overview-transcript article {
+  padding: 0.4rem 0.55rem 0.48rem;
+  border-radius: 0.45rem;
+}
+.overview-transcript article[data-active="true"] {
+  background: var(--tint);
+}
+.overview-transcript article .button {
+  min-height: 1.8rem;
+  margin-left: -0.3rem;
+  color: var(--accent);
+}
+.overview-transcript article .button span {
+  color: var(--muted);
+  margin-left: 0.28rem;
+  font-size: 0.77rem;
+}
+.overview-transcript article .markdown {
+  font-size: 0.86rem;
+}
+.workspace-dialog:has(.note-editor) {
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: 0 0 0 auto;
+  border-radius: 0.95rem 0 0 0.95rem;
+}
+.note-editor > label:has(textarea) {
+  align-self: start;
+}
+.note-footer {
+  justify-content: space-between;
+}
+.note-footer small {
+  color: var(--muted);
+}
+@media (max-width: 600px) {
+  .mind-map-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media print {
+  body:has(dialog[open]) .workspace {
+    overflow: visible;
+    height: auto;
+  }
+  body:has(dialog[open]) .workspace :not(dialog, dialog *) {
+    visibility: hidden;
+  }
+  dialog[open] {
+    position: absolute;
+    inset: 0;
+    visibility: visible;
+    width: 100%;
+    height: auto;
+    max-height: none;
+    margin: 0;
+    overflow: visible;
+    box-shadow: none;
+  }
+  dialog[open] *,
+  dialog::backdrop {
+    visibility: visible;
+  }
+  dialog[open] .dialog-heading button,
+  dialog[open] .export-actions {
+    display: none;
+  }
+}

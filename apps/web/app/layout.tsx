@@ -4,6 +4,8 @@ import "@fontsource-variable/dm-sans";
 import "./workspace.css";
 import "./chat.css";
 import "./sources.css";
+import "@xyflow/react/dist/style.css";
+import "./studio.css";
 import { WorkspaceProvider } from "@web/workspace/provider";
 
 export const metadata: Metadata = { title: "Notebook Studio" };
