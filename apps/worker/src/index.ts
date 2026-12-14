@@ -1,5 +1,6 @@
 import { loadEnv } from "@repo/shared/env";
 import { startTelemetry } from "@repo/shared/telemetry-node";
+import { startHealth } from "./health.js";
 
 const env = loadEnv();
 if (process.argv.includes("--grounding-once")) {
@@ -16,25 +17,20 @@ if (process.argv.includes("--grounding-once")) {
   }
 } else if (!process.argv.includes("--check-env")) {
   const telemetry = startTelemetry("notebook-worker", env);
-  const { createIngestionRuntime } = await import("./runtime.js");
-  const { createStudioRuntime } = await import("./studio/runtime.js");
-  const runtime = createIngestionRuntime(env);
-  const studio = createStudioRuntime(env);
-  const evals = env.GROUNDING_EVAL_ENABLED
-    ? (await import("./queues/evals.js")).createEvalRuntime(
-        env,
-        telemetry.flush,
-      )
-    : undefined;
+  const pools: Array<{
+    isReady(): boolean;
+    ready(): Promise<unknown>;
+    close(): Promise<void>;
+  }> = [];
+  let closeHealth: (() => Promise<void>) | undefined;
   let stopping = false;
   const stop = async () => {
     if (stopping) return;
     stopping = true;
     try {
       const results = await Promise.allSettled([
-        runtime.close(),
-        studio.close(),
-        evals?.close(),
+        closeHealth?.(),
+        ...pools.map((pool) => pool.close()),
       ]);
       await telemetry.shutdown();
       if (results.some(({ status }) => status === "rejected"))
@@ -51,14 +47,38 @@ if (process.argv.includes("--grounding-once")) {
     void stop();
   });
   try {
-    await Promise.all([
-      runtime.worker.waitUntilReady(),
-      studio.worker.waitUntilReady(),
-      evals?.ready(),
-    ]);
+    const pool = env.WORKER_POOL;
+    if (pool === "all" || pool === "ingestion") {
+      const { createIngestionRuntime } = await import("./runtime.js");
+      if (stopping) returnWorkerStart();
+      const runtime = createIngestionRuntime(env);
+      pools.push({ ...runtime, ready: () => runtime.worker.waitUntilReady() });
+    }
+    if (pool === "all" || pool === "studio") {
+      const { createStudioRuntime } = await import("./studio/runtime.js");
+      if (stopping) returnWorkerStart();
+      const runtime = createStudioRuntime(env);
+      pools.push({ ...runtime, ready: () => runtime.worker.waitUntilReady() });
+    }
+    if ((pool === "all" || pool === "evals") && env.GROUNDING_EVAL_ENABLED) {
+      const { createEvalRuntime } = await import("./queues/evals.js");
+      if (stopping) returnWorkerStart();
+      pools.push(createEvalRuntime(env, telemetry.flush));
+    }
+    await Promise.all(pools.map((runtime) => runtime.ready()));
+    if (!stopping && env.NODE_ENV === "production") {
+      closeHealth = await startHealth(pools.map(({ isReady }) => isReady));
+      if (stopping) await closeHealth();
+    }
   } catch {
-    process.exitCode = 1;
-    console.error(JSON.stringify({ event: "worker.start_failed" }));
-    await stop();
+    if (!stopping) {
+      process.exitCode = 1;
+      console.error(JSON.stringify({ event: "worker.start_failed" }));
+      await stop();
+    }
   }
+}
+
+function returnWorkerStart(): never {
+  throw new Error("Worker shutdown started.");
 }

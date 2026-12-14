@@ -177,6 +177,7 @@ export function createIngestionRuntime(
   return {
     queue,
     worker,
+    isReady: () => worker.isRunning() && workerConnection.status === "ready",
     async close() {
       try {
         await worker.close();

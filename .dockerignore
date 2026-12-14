@@ -1,0 +1,17 @@
+.git
+.github
+.local
+.env
+.env.*
+**/.env
+**/.env.*
+**/.next
+**/.turbo
+**/dist
+**/node_modules
+**/coverage
+**/*.log
+**/*.tsbuildinfo
+apps/web/public/pdf-assets
+playwright-report
+test-results

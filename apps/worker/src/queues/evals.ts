@@ -47,6 +47,7 @@ export function createEvalRuntime(env: Env, flush: () => Promise<void>) {
   worker.on("error", () => warn("eval.worker_error"));
   worker.on("failed", () => warn("eval.job_failed"));
   return {
+    isReady: () => worker.isRunning() && consumer.status === "ready",
     async ready() {
       await worker.waitUntilReady();
       await queue.upsertJobScheduler(
