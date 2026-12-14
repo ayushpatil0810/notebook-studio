@@ -129,6 +129,9 @@ const envSchema = z
     MODEL_ARMOR_URL: optionalHttpUrl,
     MODEL_ARMOR_ACCESS_TOKEN: optionalText,
     GUARDRAIL_TIMEOUT_MS: positiveInteger.default("800"),
+    GUARDRAIL_PAGERDUTY_ROUTING_KEY: optionalText.pipe(
+      z.string().length(32).optional(),
+    ),
     GUARDRAIL_FAILURE_MODE: z
       .enum(["fail_closed", "fail_open_deterministic"])
       .default("fail_open_deterministic"),

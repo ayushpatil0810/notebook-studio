@@ -12,6 +12,7 @@ import {
 import { createSmokescreenFetch } from "@repo/security/ssrf";
 import type { Env } from "@repo/shared/env";
 import { AppError } from "@repo/shared/errors";
+import { createGuardrailAlerts } from "@repo/shared/guardrail-alerts";
 import { queueTelemetry, withNotebookScope } from "@repo/shared/telemetry";
 import {
   INGESTION_QUEUE,
@@ -80,6 +81,12 @@ export function createIngestionRuntime(
     );
   redis.on("error", () => audit("ingestion.redis_error"));
   workerConnection.on("error", () => audit("ingestion.worker_redis_error"));
+  const alerts = createGuardrailAlerts({
+    routingKey: env.GUARDRAIL_PAGERDUTY_ROUTING_KEY,
+    redis,
+    source: "notebook-ingestion-worker",
+    warn: (rule) => audit(`ingestion.alert_delivery_failed.${rule}`),
+  });
   const queue = new Queue<unknown, void>(INGESTION_QUEUE, {
     connection: redis,
     telemetry: queueTelemetry,
@@ -108,7 +115,11 @@ export function createIngestionRuntime(
         jobId: `summarize-source-${ref.sourceId}`,
       });
     },
-    audit,
+    audit(event, ref) {
+      audit(event, ref);
+      if (event === "GUARDRAIL_BLOCKED")
+        void alerts.event({ rule: "document_policy", action: "block" });
+    },
   });
   const worker = new Worker<unknown, void>(
     INGESTION_QUEUE,

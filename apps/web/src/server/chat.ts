@@ -16,6 +16,7 @@ import {
 } from "@repo/ai/models";
 import { messagesRepo, usageRepo, withTenant } from "@repo/db";
 import { AppError } from "@repo/shared/errors";
+import { createGuardrailAlerts } from "@repo/shared/guardrail-alerts";
 import {
   activeTraceId,
   guardrailEvent,
@@ -125,9 +126,16 @@ async function streamChat(
   const startedAt = performance.now();
   const env = webEnv();
   const threshold = env.LONG_CONTEXT_TOKEN_THRESHOLD;
+  const alerts = createGuardrailAlerts({
+    routingKey: env.GUARDRAIL_PAGERDUTY_ROUTING_KEY,
+    redis: redisClient(),
+    source: "notebook-web",
+    warn: (rule) => log.warn({ rule }, "Guardrail alert delivery failed"),
+  });
   const counts: Record<string, number> = {};
   const onEvent = (event: GuardrailTelemetryEvent) => {
     guardrailEvent(event.rule, event.action);
+    void alerts.event(event);
     counts[event.rule] = (counts[event.rule] ?? 0) + 1;
     if (event.action === "block" || event.rule === "classifier_unavailable")
       log.warn(event, "Chat input guardrail");
@@ -340,6 +348,7 @@ async function streamChat(
           if (!signal.aborted) await registry.record(identity.provider, error);
           throw error;
         } finally {
+          void alerts.citations(counts.invalid_citation ?? 0);
           observation.finish(completedUsage, counts);
           await cursor.return?.();
         }
