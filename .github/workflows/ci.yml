@@ -3,12 +3,23 @@ name: CI
 on:
   pull_request:
     branches: [main]
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 2 * * *"
+  workflow_dispatch:
+    inputs:
+      release:
+        description: Deploy the verified main revision after production approval
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 jobs:
   commitlint:
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     env:
       HUSKY: "0"
@@ -27,6 +38,7 @@ jobs:
       - run: pnpm exec commitlint --from "$BASE_SHA" --to "$HEAD_SHA"
 
   gitleaks:
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     env:
       BASE_SHA: ${{ github.event.pull_request.base.sha }}
@@ -47,6 +59,7 @@ jobs:
             git --redact --log-opts="${BASE_SHA}..${HEAD_SHA}"
 
   checks:
+    if: github.event_name != 'schedule'
     name: ${{ matrix.check }}
     runs-on: ubuntu-latest
     env:
@@ -73,6 +86,7 @@ jobs:
           FFMPEG_INTEGRATION: "1"
 
   rls:
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     env:
       HUSKY: "0"
@@ -115,6 +129,7 @@ jobs:
       - run: pnpm test:rls
 
   api-integration:
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
@@ -138,10 +153,29 @@ jobs:
           docker compose -f infra/docker-compose.yml run --rm --no-deps minio-init
       - run: pnpm --filter @repo/db db:migrate
       - run: pnpm test
-      - run: pnpm eval:security
       - run: pnpm --filter @repo/web build
 
+  security-evals:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      HUSKY: "0"
+      DATABASE_MIGRATOR_URL: postgresql://db_migrator:migrator_dev_password@127.0.0.1:5432/notebook_studio
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .node-version
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - run: docker compose -f infra/docker-compose.yml up -d --wait postgres redis
+      - run: pnpm --filter @repo/db db:migrate
+      - run: pnpm eval:security
+
   ingestion-integration:
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
@@ -168,6 +202,7 @@ jobs:
       - run: pnpm test
 
   workspace-e2e:
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
@@ -191,3 +226,156 @@ jobs:
           docker compose -f infra/docker-compose.yml run --rm --no-deps minio-init
       - run: pnpm --filter @repo/db db:migrate
       - run: pnpm test:e2e
+
+  production-images:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [web, worker]
+    env:
+      APP: ${{ matrix.app }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: docker build --file "infra/Dockerfile.$APP" --tag "notebook-studio-$APP:ci" .
+      - run: docker compose -f infra/docker-compose.yml up -d --wait postgres redis
+      - run: bash infra/smoke-production-image.sh "$APP" "notebook-studio-$APP:ci"
+
+  grounding-evals:
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      ((github.event_name == 'schedule' && vars.GROUNDING_SCHEDULE_OWNER != 'worker') || github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'push' && vars.PRODUCTION_RELEASE_ENABLED == 'true'))
+    needs: security-evals
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    environment: grounding
+    concurrency:
+      group: grounding-evals
+      cancel-in-progress: false
+    env:
+      HUSKY: "0"
+      NODE_ENV: development
+      APP_URL: http://127.0.0.1:3000
+      BETTER_AUTH_URL: http://127.0.0.1:3000
+      DATABASE_URL: postgresql://app_user@127.0.0.1:5432/notebook_eval
+      REDIS_URL: redis://127.0.0.1:6379
+      S3_BUCKET: notebook-eval
+      S3_ACCESS_KEY_ID: fixture-only
+      S3_SECRET_ACCESS_KEY: fixture-only
+      SSRF_EGRESS_PROXY_URL: http://127.0.0.1:4750
+      GOOGLE_GENERATIVE_AI_API_KEY: ${{ secrets.GOOGLE_GENERATIVE_AI_API_KEY }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      LANGFUSE_PUBLIC_KEY: ${{ secrets.LANGFUSE_PUBLIC_KEY }}
+      LANGFUSE_SECRET_KEY: ${{ secrets.LANGFUSE_SECRET_KEY }}
+      LANGFUSE_BASE_URL: ${{ vars.LANGFUSE_BASE_URL || 'https://cloud.langfuse.com' }}
+      AI_MODEL_FLAGSHIP: ${{ vars.AI_MODEL_FLAGSHIP || 'google:gemini-2.5-pro' }}
+      AI_MODEL_FLAGSHIP_FALLBACK: ${{ vars.AI_MODEL_FLAGSHIP_FALLBACK || 'anthropic:claude-sonnet-4-5' }}
+      GROUNDING_JUDGE_MODEL: ${{ vars.GROUNDING_JUDGE_MODEL || 'google:gemini-2.5-flash' }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .node-version
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - name: Evaluate synthetic notebook evidence and publish release scores
+        run: |
+          set -euo pipefail
+          export BETTER_AUTH_SECRET="$(openssl rand -hex 32)"
+          export CACHE_DELIMITER_SECRET="$(openssl rand -hex 32)"
+          pnpm eval:grounding
+
+  production-release:
+    if: >-
+      github.ref == 'refs/heads/main' && vars.PRODUCTION_RELEASE_ENABLED == 'true' &&
+      (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.release))
+    needs:
+      [
+        checks,
+        rls,
+        api-integration,
+        security-evals,
+        ingestion-integration,
+        workspace-e2e,
+        production-images,
+        grounding-evals,
+      ]
+    runs-on: ${{ vars.PRODUCTION_RUNNER_LABEL || 'ubuntu-latest' }}
+    timeout-minutes: 70
+    environment: production
+    concurrency:
+      group: notebook-production
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      HUSKY: "0"
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      ECS_CLUSTER: ${{ vars.ECS_CLUSTER }}
+      WEB_SERVICE: ${{ vars.ECS_WEB_SERVICE }}
+      INGESTION_SERVICE: ${{ vars.ECS_INGESTION_SERVICE }}
+      STUDIO_SERVICE: ${{ vars.ECS_STUDIO_SERVICE }}
+      WEB_CONTAINER: ${{ vars.ECS_WEB_CONTAINER }}
+      WORKER_CONTAINER: ${{ vars.ECS_WORKER_CONTAINER }}
+      WEB_REPOSITORY: ${{ vars.ECR_WEB_REPOSITORY }}
+      WORKER_REPOSITORY: ${{ vars.ECR_WORKER_REPOSITORY }}
+      PRODUCTION_APP_URL: ${{ vars.PRODUCTION_APP_URL }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .node-version
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_RELEASE_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+      - uses: aws-actions/amazon-ecr-login@v2
+        id: ecr
+      - name: Build and push immutable release images
+        id: images
+        env:
+          REGISTRY: ${{ steps.ecr.outputs.registry }}
+        run: |
+          set -euo pipefail
+          : "${WEB_REPOSITORY:?}" "${WORKER_REPOSITORY:?}" "${ECS_CLUSTER:?}"
+          : "${WEB_SERVICE:?}" "${INGESTION_SERVICE:?}" "${STUDIO_SERVICE:?}"
+          : "${WEB_CONTAINER:?}" "${WORKER_CONTAINER:?}" "${PRODUCTION_APP_URL:?}"
+          tag="$GITHUB_SHA-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          for app in web worker; do
+            if [[ "$app" == web ]]; then repository=$WEB_REPOSITORY; else repository=$WORKER_REPOSITORY; fi
+            metadata=$(mktemp)
+            docker buildx build --platform linux/amd64 --push --metadata-file "$metadata" \
+              --file "infra/Dockerfile.$app" --tag "$REGISTRY/$repository:$tag" .
+            digest=$(jq -er '."containerimage.digest"' "$metadata")
+            rm -f "$metadata"
+            printf '%s=%s/%s@%s\n' "$app" "$REGISTRY" "$repository" "$digest" >> "$GITHUB_OUTPUT"
+          done
+      - name: Apply the approved schema migration
+        env:
+          DATABASE_MIGRATOR_URL: ${{ secrets.DATABASE_MIGRATOR_URL }}
+        run: |
+          : "${DATABASE_MIGRATOR_URL:?}"
+          pnpm --filter @repo/db db:migrate
+      - name: Roll out healthy worker pools and web tasks
+        env:
+          WEB_IMAGE: ${{ steps.images.outputs.web }}
+          WORKER_IMAGE: ${{ steps.images.outputs.worker }}
+        run: |
+          set -euo pipefail
+          bash infra/ecs-service-rollout.sh "$ECS_CLUSTER" "$INGESTION_SERVICE" "$WORKER_CONTAINER" "$WORKER_IMAGE" 3001 ingestion
+          bash infra/ecs-service-rollout.sh "$ECS_CLUSTER" "$STUDIO_SERVICE" "$WORKER_CONTAINER" "$WORKER_IMAGE" 3001 studio
+          bash infra/ecs-service-rollout.sh "$ECS_CLUSTER" "$WEB_SERVICE" "$WEB_CONTAINER" "$WEB_IMAGE" 3000
+          curl --fail --silent --show-error --retry 6 --max-time 10 "${PRODUCTION_APP_URL%/}/api/health"
