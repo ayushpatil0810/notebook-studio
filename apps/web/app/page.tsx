@@ -1,7 +1,5 @@
+import { NotebookLibrary } from "@web/workspace/notebook-library";
+
 export default function HomePage() {
-  return (
-    <main>
-      <h1>Notebook Studio</h1>
-    </main>
-  );
+  return <NotebookLibrary />;
 }
