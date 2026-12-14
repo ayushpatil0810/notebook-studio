@@ -31,6 +31,16 @@ function audioUnavailable() {
   return new AppError("PROVIDER_UNAVAILABLE", "Audio mastering failed.", 503);
 }
 
+export function parseLoudnessReport(stderr: string) {
+  const report = /\{\s*"input_i"\s*:[^{}]*\}/u.exec(stderr)?.[0];
+  if (!report) throw audioUnavailable();
+  try {
+    return loudness.parse(JSON.parse(report));
+  } catch {
+    throw audioUnavailable();
+  }
+}
+
 async function run(binary: string, args: string[], cwd: string) {
   try {
     return await runProcess(binary, args, {
@@ -167,12 +177,8 @@ export function stitchAudio(audio: readonly SpeechAudio[], tools: AudioTools) {
       "null",
       "-",
     ]);
-    const rawStats = /\{[^{}]+\}\s*$/u.exec(measured.stderr)?.[0];
-    if (!rawStats) throw audioUnavailable();
-    const stats = loudness.safeParse(JSON.parse(rawStats));
-    if (!stats.success) throw audioUnavailable();
     const { input_i, input_tp, input_lra, input_thresh, target_offset } =
-      stats.data;
+      parseLoudnessReport(measured.stderr);
     const filter = `${targetLoudness}:measured_I=${input_i}:measured_TP=${input_tp}:measured_LRA=${input_lra}:measured_thresh=${input_thresh}:offset=${target_offset}:linear=true`;
     await ffmpeg([
       "-loglevel",

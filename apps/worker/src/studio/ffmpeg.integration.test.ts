@@ -4,8 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { expect, it } from "vitest";
-import { z } from "zod";
-import { stitchAudio } from "./ffmpeg.js";
+import { parseLoudnessReport, stitchAudio } from "./ffmpeg.js";
 
 const run = promisify(execFile);
 const ffmpeg = process.env.FFMPEG_PATH ?? "ffmpeg";
@@ -16,6 +15,31 @@ const canRun =
     (binary) =>
       spawnSync(binary, ["-version"], { windowsHide: true }).status === 0,
   );
+
+it("reads the loudness report before the output summary", () => {
+  const stderr = [
+    "[Parsed_loudnorm_0 @ 0x1234]",
+    JSON.stringify(
+      {
+        input_i: "-22.30",
+        input_tp: "-7.20",
+        input_lra: "1.00",
+        input_thresh: "-32.10",
+        target_offset: "0.05",
+      },
+      null,
+      2,
+    ),
+    "[out#0/null @ 0x4567] video:0KiB audio:1632KiB",
+  ].join("\n");
+  expect(parseLoudnessReport(stderr)).toEqual({
+    input_i: -22.3,
+    input_tp: -7.2,
+    input_lra: 1,
+    input_thresh: -32.1,
+    target_offset: 0.05,
+  });
+});
 
 it.runIf(canRun)(
   "stitches synthetic voices, preserves the gap, and masters loudness to -16 LUFS",
@@ -91,15 +115,7 @@ it.runIf(canRun)(
         ],
         { cwd: directory, windowsHide: true },
       );
-      const output: unknown = JSON.parse(
-        /\{[^{}]+\}\s*$/u.exec(stderr)?.[0] ?? "{}",
-      );
-      const stats = z
-        .object({
-          input_i: z.coerce.number().finite(),
-          input_tp: z.coerce.number().finite(),
-        })
-        .parse(output);
+      const stats = parseLoudnessReport(stderr);
       expect(stats.input_i).toBeGreaterThan(-17);
       expect(stats.input_i).toBeLessThan(-15);
       expect(stats.input_tp).toBeLessThanOrEqual(-1.3);
