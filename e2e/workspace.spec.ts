@@ -251,6 +251,7 @@ test("uses mobile workspace tabs without losing selection", async ({
 }, info) => {
   await page.setViewportSize({ width: 390, height: 820 });
   await createNotebook(page, "Mobile notebook");
+  await expect(page.getByRole("link", { name: "Notebooks" })).toBeVisible();
   const navigation = page.getByRole("navigation", {
     name: "Workspace sections",
   });
@@ -260,6 +261,7 @@ test("uses mobile workspace tabs without losing selection", async ({
   await navigation
     .getByRole("button", { name: "Sources", exact: true })
     .click();
+  await expect(page.getByRole("region", { name: "Sources" })).toBeVisible();
   await addMarkdown(
     page,
     "Mobile source",

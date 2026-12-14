@@ -55,11 +55,11 @@ function PaneLayout({
     return (
       <>
         <div className="mobile-content">
-          {panes.map(({ id }) => (
+          {panes.map(({ id, title }) => (
             <section
               key={id}
               className="pane mobile-pane"
-              aria-label={id}
+              aria-label={title}
               hidden={active !== id}
             >
               {content[id]}
@@ -158,8 +158,8 @@ function TopBar({
   }
   return (
     <header className="workspace-bar">
-      <Link className="button quiet back-link" href="/">
-        <ArrowLeft size={17} />
+      <Link className="button quiet back-link" href="/" aria-label="Notebooks">
+        <ArrowLeft size={17} aria-hidden="true" />
         <span>Notebooks</span>
       </Link>
       <span className="bar-divider" />
