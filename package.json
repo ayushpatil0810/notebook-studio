@@ -15,6 +15,7 @@
     "lint": "eslint --max-warnings 0 .",
     "prepare": "husky",
     "test": "turbo run build --filter=@repo/db... --filter=@repo/worker^... && vitest run",
+    "test:e2e": "turbo run build --filter=@repo/web... --filter=@repo/worker... && playwright test",
     "test:rls": "pnpm --filter @repo/db db:verify-rls",
     "typecheck": "turbo run typecheck"
   },
@@ -22,6 +23,7 @@
     "@commitlint/cli": "^20.2.0",
     "@commitlint/config-conventional": "^20.2.0",
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.0",
     "@types/node": "^22.0.0",
     "eslint": "^10.17.0",
     "husky": "^9.1.7",
