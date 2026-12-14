@@ -1,0 +1,395 @@
+{
+  "version": "grounding-v1",
+  "documents": [
+    {
+      "id": "harbor-switch",
+      "format": "pdf",
+      "title": "Harbor switch commissioning report",
+      "passages": [
+        {
+          "code": "S1-C1",
+          "location": 2,
+          "text": "The Harbor switch uses port 11 for the northbound telemetry link. Single-mode optics were installed on that port."
+        },
+        {
+          "code": "S1-C2",
+          "location": 7,
+          "text": "With a full routing table, median failover measured 180 milliseconds. The acceptance limit was 250 milliseconds."
+        },
+        {
+          "code": "S1-C3",
+          "location": 11,
+          "text": "At 42 °C ambient, enclosure fans reached 68% duty cycle. The test ended after 90 minutes without an alarm."
+        },
+        {
+          "code": "S1-C4",
+          "location": 13,
+          "text": "The release team disabled IPv6 router advertisements on management VLAN 49 before handoff."
+        }
+      ],
+      "questions": [
+        {
+          "id": "harbor-switch-1",
+          "question": "Which port carries northbound telemetry, and which optics were fitted?",
+          "reference": "Port 11 with single-mode optics.",
+          "citations": ["S1-C1"]
+        },
+        {
+          "id": "harbor-switch-2",
+          "question": "What median failover was recorded with the full routing table?",
+          "reference": "180 milliseconds.",
+          "citations": ["S1-C2"]
+        },
+        {
+          "id": "harbor-switch-3",
+          "question": "By how much did the median failover beat the acceptance limit?",
+          "reference": "70 milliseconds.",
+          "citations": ["S1-C2"]
+        },
+        {
+          "id": "harbor-switch-4",
+          "question": "How long did the enclosure heat test run and what was the fan duty cycle?",
+          "reference": "90 minutes and 68%.",
+          "citations": ["S1-C3"]
+        },
+        {
+          "id": "harbor-switch-5",
+          "question": "Which VLAN had router advertisements disabled?",
+          "reference": "Management VLAN 49.",
+          "citations": ["S1-C4"]
+        },
+        {
+          "id": "harbor-switch-6",
+          "question": "What warranty term did the switch manufacturer offer?",
+          "reference": null,
+          "citations": []
+        }
+      ]
+    },
+    {
+      "id": "station-export",
+      "format": "table",
+      "title": "Station export audit and reconciliation table",
+      "passages": [
+        {
+          "code": "S1-C1",
+          "location": 1,
+          "text": "Station | Samples scheduled | Samples received\nMarlow | 480 | 468\nPine Reach | 480 | 480\nFerry Point | 480 | 452"
+        },
+        {
+          "code": "S1-C2",
+          "location": 2,
+          "text": "Station | Median latency (s) | Clock offset (ms)\nMarlow | 3.8 | 22\nPine Reach | 5.1 | -8\nFerry Point | 2.7 | 45"
+        },
+        {
+          "code": "S1-C3",
+          "location": 3,
+          "text": "Audit note: the latency column excludes manual recovery batches. In the export, a negative offset means the station was behind the reference clock."
+        },
+        {
+          "code": "S1-C4",
+          "location": 4,
+          "text": "Intervention ledger: Ferry Point antenna replaced May 4. Marlow uplink firmware updated May 7. No interventions were recorded at Pine Reach."
+        }
+      ],
+      "questions": [
+        {
+          "id": "station-export-1",
+          "question": "Which station received every scheduled sample?",
+          "reference": "Pine Reach.",
+          "citations": ["S1-C1"]
+        },
+        {
+          "id": "station-export-2",
+          "question": "How many scheduled samples were missing at Ferry Point?",
+          "reference": "28 samples.",
+          "citations": ["S1-C1"]
+        },
+        {
+          "id": "station-export-3",
+          "question": "Which station was behind the reference clock and by how much?",
+          "reference": "Pine Reach, by 8 milliseconds.",
+          "citations": ["S1-C2", "S1-C3"]
+        },
+        {
+          "id": "station-export-4",
+          "question": "Which station had the lowest median latency, and did the median include manual recovery batches?",
+          "reference": "Ferry Point at 2.7 seconds. Manual recovery was excluded.",
+          "citations": ["S1-C2", "S1-C3"]
+        },
+        {
+          "id": "station-export-5",
+          "question": "What intervention was made at Marlow and on which date?",
+          "reference": "Uplink firmware was updated May 7.",
+          "citations": ["S1-C4"]
+        },
+        {
+          "id": "station-export-6",
+          "question": "Who signed the station export audit?",
+          "reference": null,
+          "citations": []
+        }
+      ]
+    },
+    {
+      "id": "signal-review",
+      "format": "transcript",
+      "title": "Signal review meeting transcript",
+      "passages": [
+        {
+          "code": "S1-C1",
+          "location": 28,
+          "text": "Priya: Start with twenty units in the pilot. Ben: Agreed, and we should only add units after seven uninterrupted days of monitoring."
+        },
+        {
+          "code": "S1-C2",
+          "location": 142,
+          "text": "Lee: The sensor cannot be replaced in the field. For each physical failure, ship the entire module back to the workshop."
+        },
+        {
+          "code": "S1-C3",
+          "location": 244,
+          "text": "Ben: I own the dashboard for the first two weeks. Priya: I'll take over alerts after that, but you can keep access to the dashboard."
+        },
+        {
+          "code": "S1-C4",
+          "location": 377,
+          "text": "Priya: We will review the pilot on Thursday at 14:30 UTC. Please circulate anonymized summaries before the meeting."
+        }
+      ],
+      "questions": [
+        {
+          "id": "signal-review-1",
+          "question": "How many units were agreed for the initial pilot?",
+          "reference": "Twenty units.",
+          "citations": ["S1-C1"]
+        },
+        {
+          "id": "signal-review-2",
+          "question": "What monitoring condition must be met before adding units?",
+          "reference": "Seven uninterrupted days of monitoring.",
+          "citations": ["S1-C1"]
+        },
+        {
+          "id": "signal-review-3",
+          "question": "What should the team do when a sensor fails?",
+          "reference": "Ship the entire module to the workshop because the sensor cannot be replaced in the field.",
+          "citations": ["S1-C2"]
+        },
+        {
+          "id": "signal-review-4",
+          "question": "Who owns the dashboard at first, and who takes over alerts afterwards?",
+          "reference": "Ben owns the dashboard for two weeks. Priya takes over alerts afterwards.",
+          "citations": ["S1-C3"]
+        },
+        {
+          "id": "signal-review-5",
+          "question": "When is the pilot review, and what materials should be circulated?",
+          "reference": "Thursday at 14:30 UTC. Circulate anonymized summaries before the meeting.",
+          "citations": ["S1-C4"]
+        },
+        {
+          "id": "signal-review-6",
+          "question": "What are the surnames of the three speakers?",
+          "reference": null,
+          "citations": []
+        }
+      ]
+    },
+    {
+      "id": "store-failover",
+      "format": "pdf",
+      "title": "Boreal object store failover procedure",
+      "passages": [
+        {
+          "code": "S1-C1",
+          "location": 3,
+          "text": "The warm standby is in Oslo and replicates from the Helsinki primary every 12 minutes. The Stockholm site is an offline archive."
+        },
+        {
+          "code": "S1-C2",
+          "location": 6,
+          "text": "Promote the standby only after two failed health checks spaced 45 seconds apart. Promotion requires the incident coordinator's approval."
+        },
+        {
+          "code": "S1-C3",
+          "location": 8,
+          "text": "Set the cache TTL to 60 seconds during failover. Restore the usual 300-second TTL only after six successful checks."
+        },
+        {
+          "code": "S1-C4",
+          "location": 10,
+          "text": "A restore drill completed in 22 minutes using a 38 GB snapshot. The quarterly recovery objective is 30 minutes."
+        }
+      ],
+      "questions": [
+        {
+          "id": "store-failover-1",
+          "question": "Which city hosts the warm standby and how often does it replicate?",
+          "reference": "Oslo, every 12 minutes from Helsinki.",
+          "citations": ["S1-C1"]
+        },
+        {
+          "id": "store-failover-2",
+          "question": "Can the second failed check immediately follow the first?",
+          "reference": "No. The checks must be 45 seconds apart.",
+          "citations": ["S1-C2"]
+        },
+        {
+          "id": "store-failover-3",
+          "question": "Whose approval is required before promoting the standby?",
+          "reference": "The incident coordinator's approval.",
+          "citations": ["S1-C2"]
+        },
+        {
+          "id": "store-failover-4",
+          "question": "How many successful checks are needed before restoring the normal cache TTL?",
+          "reference": "Six successful checks.",
+          "citations": ["S1-C3"]
+        },
+        {
+          "id": "store-failover-5",
+          "question": "How much sooner than the recovery objective did the drill finish?",
+          "reference": "Eight minutes sooner.",
+          "citations": ["S1-C4"]
+        },
+        {
+          "id": "store-failover-6",
+          "question": "Which cloud provider hosts the Oslo cluster?",
+          "reference": null,
+          "citations": []
+        }
+      ]
+    },
+    {
+      "id": "test-chamber",
+      "format": "table",
+      "title": "Mesa environmental chamber validation report",
+      "passages": [
+        {
+          "code": "S1-C1",
+          "location": 1,
+          "text": "Cycle | Target humidity | Stable minutes\nM1 | 85% | 42\nM2 | 70% | 53\nM3 | 85% | 34"
+        },
+        {
+          "code": "S1-C2",
+          "location": 2,
+          "text": "Cycle | Frame deflection | Pass\nM1 | 1.4 mm | yes\nM2 | 2.1 mm | no\nM3 | 1.2 mm | yes"
+        },
+        {
+          "code": "S1-C3",
+          "location": 4,
+          "text": "Validity requires at least 30 stable minutes for a cycle. A frame is accepted if deflection is at most 1.8 mm."
+        },
+        {
+          "code": "S1-C4",
+          "location": 5,
+          "text": "The technician reseated the top-left gasket between M2 and M3. No other chamber settings were changed between those cycles except humidity."
+        }
+      ],
+      "questions": [
+        {
+          "id": "test-chamber-1",
+          "question": "Which cycles ran at 85% humidity?",
+          "reference": "M1 and M3.",
+          "citations": ["S1-C1"]
+        },
+        {
+          "id": "test-chamber-2",
+          "question": "Which cycle had the longest stable interval?",
+          "reference": "M2 at 53 minutes.",
+          "citations": ["S1-C1"]
+        },
+        {
+          "id": "test-chamber-3",
+          "question": "Why didn't M2 pass despite having enough stable minutes?",
+          "reference": "Its 2.1 mm deflection exceeded the 1.8 mm limit, though its 53 stable minutes exceeded the required 30.",
+          "citations": ["S1-C1", "S1-C2", "S1-C3"]
+        },
+        {
+          "id": "test-chamber-4",
+          "question": "Which passing cycle had less deflection?",
+          "reference": "M3 at 1.2 mm.",
+          "citations": ["S1-C2"]
+        },
+        {
+          "id": "test-chamber-5",
+          "question": "Which gasket was reseated and when?",
+          "reference": "The top-left gasket, between M2 and M3.",
+          "citations": ["S1-C4"]
+        },
+        {
+          "id": "test-chamber-6",
+          "question": "What brand of humidity probe was used?",
+          "reference": null,
+          "citations": []
+        }
+      ]
+    },
+    {
+      "id": "accessibility-handoff",
+      "format": "transcript",
+      "title": "Accessible kiosk handoff recording",
+      "passages": [
+        {
+          "code": "S1-C1",
+          "location": 54,
+          "text": "Ana: The new lobby kiosk puts its tactile Home control below the right corner of the screen. The old lobby unit had it on the left."
+        },
+        {
+          "code": "S1-C2",
+          "location": 190,
+          "text": "Jon: Spanish and English ship at launch. Ana: French will wait until we receive the translated accessibility labels."
+        },
+        {
+          "code": "S1-C3",
+          "location": 312,
+          "text": "Mira: If the card reader fails twice, the kiosk displays a help code. Staff should use the code to look up the terminal, then complete the payment at the desk."
+        },
+        {
+          "code": "S1-C4",
+          "location": 487,
+          "text": "Ana: At closing, turn off the display but leave the terminal connected. Maintenance updates begin at 02:10 local time."
+        }
+      ],
+      "questions": [
+        {
+          "id": "accessibility-handoff-1",
+          "question": "Where is Home on the new lobby kiosk?",
+          "reference": "Below the right corner of the screen.",
+          "citations": ["S1-C1"]
+        },
+        {
+          "id": "accessibility-handoff-2",
+          "question": "Which languages are available at launch?",
+          "reference": "Spanish and English.",
+          "citations": ["S1-C2"]
+        },
+        {
+          "id": "accessibility-handoff-3",
+          "question": "Why is the French version deferred?",
+          "reference": "The translated accessibility labels have not arrived.",
+          "citations": ["S1-C2"]
+        },
+        {
+          "id": "accessibility-handoff-4",
+          "question": "What should staff do after two failures of the card reader?",
+          "reference": "Use the displayed help code to find the terminal and complete the payment at the desk.",
+          "citations": ["S1-C3"]
+        },
+        {
+          "id": "accessibility-handoff-5",
+          "question": "Should staff disconnect the terminal when closing?",
+          "reference": "No. Turn off the display, leave the terminal connected, and maintenance begins at 02:10 local time.",
+          "citations": ["S1-C4"]
+        },
+        {
+          "id": "accessibility-handoff-6",
+          "question": "How large is the kiosk screen in inches?",
+          "reference": null,
+          "citations": []
+        }
+      ]
+    }
+  ]
+}

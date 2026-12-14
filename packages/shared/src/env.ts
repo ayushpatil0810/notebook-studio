@@ -137,11 +137,16 @@ const envSchema = z
     LANGFUSE_BASE_URL: httpUrl.default("https://cloud.langfuse.com"),
     OTEL_EXPORTER_OTLP_ENDPOINT: optionalHttpUrl,
     AI_MODEL_PRICES_PER_MILLION: modelPrices,
+    GROUNDING_EVAL_ENABLED: flag.default("false"),
+    GROUNDING_JUDGE_MODEL: nonEmpty
+      .regex(/^(openai|anthropic|google):[\w.-]+$/u)
+      .default("google:gemini-2.5-flash"),
   })
   .superRefine((config, context) => {
     if (
       Boolean(config.LANGFUSE_PUBLIC_KEY) !==
-      Boolean(config.LANGFUSE_SECRET_KEY)
+        Boolean(config.LANGFUSE_SECRET_KEY) ||
+      (config.GROUNDING_EVAL_ENABLED && !config.LANGFUSE_PUBLIC_KEY)
     ) {
       context.addIssue({
         code: "custom",

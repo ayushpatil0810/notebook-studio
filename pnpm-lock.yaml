@@ -174,6 +174,9 @@ importers:
       '@repo/shared':
         specifier: workspace:*
         version: link:../../packages/shared
+      ai:
+        specifier: ^7.1.5
+        version: 7.1.5(zod@3.25.76)
       bullmq:
         specifier: ^6.7.14
         version: 6.7.14(bullmq-otel@2.0.1)(ioredis@5.11.1)(pg@8.23.1)(redis@5.12.5(@opentelemetry/api@1.10.0))
