@@ -15,19 +15,26 @@ cp .env.example .env
 Replace the two secret placeholders in `.env` with independently generated secrets of at least 32 bytes. The sample database and object-storage credentials are for the loopback-only Compose services. The full [environment reference](docs/schemas/env.example) lists optional provider settings.
 
 ```sh
-docker compose -f infra/docker-compose.yml up -d
+docker compose -f infra/docker-compose.yml --profile security up -d --wait postgres redis minio clamav smokescreen
+docker compose -f infra/docker-compose.yml run --rm --no-deps minio-init
+pnpm --filter @repo/db db:migrate
 pnpm dev
 ```
 
-The web scaffold opens at `http://localhost:3000`. To check worker configuration, run `pnpm build` followed by `pnpm --filter @repo/worker check:env`. Add `--profile security` to the Compose command to start ClamAV. The first MinIO build compiles the pinned upstream server and client and may take several minutes.
+Open `http://localhost:3000`. In a second terminal, build and start the ingestion and Studio worker as described below. ClamAV and Smokescreen must be running for the worker to process uploads and URLs. The first MinIO build compiles the pinned upstream server and client and may take several minutes.
 
-## Phase 1 verification
+## Release verification
+
+Start the full local stack, initialize the bucket, and apply the database migrations. Make FFmpeg and ffprobe available and install Chromium with `pnpm exec playwright install chromium`.
 
 ```sh
-docker compose -f infra/docker-compose.yml up -d && pnpm typecheck && pnpm lint && pnpm test
+pnpm install --frozen-lockfile && pnpm typecheck && pnpm lint && pnpm build && \
+  pnpm test && pnpm test:rls && pnpm test:e2e && pnpm eval:security
 ```
 
-Follow the [Git workflow](AGENTS.md#6-git-workflow--atomic-commit-protocol) and [CI runbook](docs/12-DEPLOYMENT-AND-RUNBOOK.md#branch-protection-for-main) when contributing.
+Set `WEB_INTEGRATION=1`, `WORKER_INTEGRATION=1`, `STUDIO_INTEGRATION=1`, and `FFMPEG_INTEGRATION=1` for `pnpm test` to include the live integration suites. Follow the [Git workflow](AGENTS.md#6-git-workflow--atomic-commit-protocol) and the [production runbook](docs/12-DEPLOYMENT-AND-RUNBOOK.md) when preparing a release.
+
+After `pnpm build`, run `pnpm --filter @repo/web start` to serve the standalone build locally. Set `HOSTNAME` and `PORT` in the environment to change its listener. Production deployments use the Dockerfiles under [`infra/`](infra/).
 
 ## Database migrations and isolation tests
 
@@ -92,4 +99,4 @@ Start local PostgreSQL, Redis, and MinIO and apply the migrations before running
 
 ## Browser workspace tests
 
-Start PostgreSQL, Redis, MinIO, and ClamAV with the local Compose stack, initialize the MinIO bucket, and apply the database migrations. With FFmpeg and ffprobe available, run `pnpm exec playwright install chromium` and `pnpm test:e2e`. The browser suite serves the production build on loopback and uses deterministic model and speech fixtures with the real upload, indexing, and Studio queues. It uses Redis database 14 for its local queues. Set `PLAYWRIGHT_CHANNEL=msedge` to use an installed Microsoft Edge instead.
+Start PostgreSQL, Redis, MinIO, and ClamAV with the local Compose stack, initialize the MinIO bucket, and apply the database migrations. With FFmpeg and ffprobe available, run `pnpm exec playwright install chromium` and `pnpm test:e2e`. The browser suite serves the production build on loopback and uses deterministic model and speech fixtures with the real upload, indexing, and Studio queues. It uses Redis database 14 for its local queues. Set `PLAYWRIGHT_CHANNEL=chrome` or `PLAYWRIGHT_CHANNEL=msedge` to use an installed browser.

@@ -117,6 +117,6 @@ For PagerDuty, inject `GUARDRAIL_PAGERDUTY_ROUTING_KEY` through ECS secrets in w
 
 ## 6. Incident Runbook (Quick Actions)
 
-- **LLM Provider Outage:** Set `AI_FORCE_FALLBACK_PROVIDER=openai` (or `anthropic`) in runtime env to bypass tripped primary provider immediately.
-- **Poisoned Source Discovered:** Query `sources` by `content_hash` or `id`, set `quarantined = true` on its chunks, delete cached rows in `context_caches`, and trigger `DELETE /api/notebooks/:id/sources/:sourceId`.
-- **BullMQ Queue Backlog:** Scale `apps/worker` replicas independently for `ingestion` vs `studio` queues; inspect DLQ jobs in Bull Board (internal admin route behind VPN/SSO).
+- During an LLM provider outage, set `AI_MODEL_FAST` and `AI_MODEL_FLAGSHIP` to healthy `provider:model` identifiers and roll the web and worker services. Ensure the runtime has the corresponding provider credentials.
+- When a source is confirmed poisoned, remove it through the authenticated source-delete flow from the owning workspace. This deletes the source and its chunks, invalidates the notebook context cache, and dispatches storage cleanup.
+- When queues back up, scale the `ingestion` and `studio` worker pools independently. Inspect failed BullMQ jobs from the private worker network.
