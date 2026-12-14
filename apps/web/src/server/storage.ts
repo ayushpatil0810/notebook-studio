@@ -144,17 +144,26 @@ function createStorage() {
     },
     async presignArtifactAudio(ref: ArtifactRef) {
       const signingDate = new Date();
-      const url = await getSignedUrl(
-        client,
-        new GetObjectCommand({
-          Bucket: bucket,
-          Key: artifactAudioKey(ref),
-          ResponseContentType: "audio/mpeg",
-        }),
-        { expiresIn: AUDIO_READ_SECONDS, signingDate },
-      );
+      const sign = (download: boolean) =>
+        getSignedUrl(
+          client,
+          new GetObjectCommand({
+            Bucket: bucket,
+            Key: artifactAudioKey(ref),
+            ResponseContentType: "audio/mpeg",
+            ...(download
+              ? {
+                  ResponseContentDisposition:
+                    'attachment; filename="audio-overview.mp3"',
+                }
+              : {}),
+          }),
+          { expiresIn: AUDIO_READ_SECONDS, signingDate },
+        );
+      const [url, downloadUrl] = await Promise.all([sign(false), sign(true)]);
       return {
         url,
+        downloadUrl,
         expiresAt: new Date(
           signingDate.valueOf() + AUDIO_READ_SECONDS * 1000,
         ).toISOString(),
