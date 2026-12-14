@@ -3,7 +3,7 @@ import {
   type EmbedSource,
   type SummarizeSource,
 } from "@repo/ai/source-models";
-import { createTenantDatabase } from "@repo/db";
+import { createMonthlyUsage, createTenantDatabase } from "@repo/db";
 import { clamavScanner } from "@repo/security/clamav";
 import {
   createDocumentScanner,
@@ -95,6 +95,9 @@ export function createIngestionRuntime(
   queue.on("error", () => audit("ingestion.queue_error"));
   const handlers = createIngestionHandlers({
     withTenant: tenantDb.withTenant,
+    counters: createMonthlyUsage(redis, tenantDb.withTenant, () =>
+      audit("ingestion.usage_cache_unavailable"),
+    ),
     storage,
     audio,
     malware: clamavScanner({ host: env.CLAMAV_HOST, port: env.CLAMAV_PORT }),

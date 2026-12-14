@@ -14,6 +14,7 @@ import {
   sourcesRepo,
   usageRepo,
   withTenant,
+  workspaceTokenQuota,
 } from "@repo/db";
 import { simulateReadableStream } from "ai";
 import { MockLanguageModelV4 } from "ai/test";
@@ -178,6 +179,38 @@ describe.skipIf(!liveEnabled)("notebook chat stream", () => {
     expect(await circuit.isOpen(provider)).toBe(true);
   });
 
+  it("checks the ledger when a monthly Redis counter is stale", async () => {
+    const { owner, notebook, source } = await seed();
+    await withTenant(owner.tenantId, async (tx) => {
+      await usageRepo.record(tx, {
+        notebookId: notebook.id,
+        userId: owner.userId,
+        operation: "chat",
+        provider: "fixture",
+        model: "quota",
+        inputTokens: await workspaceTokenQuota(tx),
+      });
+    });
+    const counter = `quota:${owner.tenantId}:${new Date().toISOString().slice(0, 7)}:tokens`;
+    await redisClient().set(counter, "1", "EX", 60);
+    const path = `/api/notebooks/${notebook.id}/chat`;
+    const response = await POST(
+      liveRequest(
+        path,
+        {
+          messages: [{ role: "user", content: "Summarize the Q3 evidence." }],
+          activeSourceIds: [source.id],
+        },
+        owner.headers,
+      ),
+      { params: Promise.resolve({ id: notebook.id }) },
+    );
+    expect(response.status).toBe(429);
+    expect(await response.json()).toMatchObject({
+      error: { code: "QUOTA_EXCEEDED" },
+    });
+  });
+
   it.skipIf(process.env.CHAT_EVAL_LIVE_MODELS === "1")(
     "uses hybrid SQL at 200,000 tokens and excludes deselected and quarantined chunks",
     async () => {
@@ -225,6 +258,10 @@ describe.skipIf(!liveEnabled)("notebook chat stream", () => {
           usageRepo.totalsSince(tx, new Date(0)),
         ),
       ).toMatchObject({ inputTokens: 203n, outputTokens: 40n });
+      const month = new Date().toISOString().slice(0, 7);
+      expect(
+        await redisClient().get(`quota:${owner.tenantId}:${month}:tokens`),
+      ).toBe("243");
     },
   );
 

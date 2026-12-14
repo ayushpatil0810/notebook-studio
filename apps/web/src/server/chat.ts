@@ -39,6 +39,7 @@ import { z } from "zod";
 import type { ApiContext } from "./api";
 import { chatRetrieval, loadChatSelection } from "./chat-data";
 import { webEnv } from "./env";
+import { monthlyUsage } from "./monthly-usage";
 import { redisClient } from "./redis";
 
 export const chatRequest = z
@@ -196,12 +197,16 @@ async function streamChat(
         });
         return result.vector;
       },
-      rerank(query, chunks, rerankSignal) {
-        return registry.rerank(
+      async rerank(query, chunks, rerankSignal) {
+        const ranks = await registry.rerank(
           query,
           chunks.map(({ content }) => content),
           rerankSignal,
         );
+        const [provider, model] = env.AI_MODEL_RERANK.split(":");
+        if (provider && model)
+          meters.push({ operation: "rerank", provider, model });
+        return ranks;
       },
       onRerankFallback() {
         log.warn({ notebookId }, "Chat reranker fell back to RRF");
@@ -395,6 +400,7 @@ async function streamChat(
           });
         return assistant.id;
       });
+      if (meters.length) await monthlyUsage().refresh(tenantId);
       writer.write({
         type: "data-citation-map",
         data: Object.fromEntries(citations),
