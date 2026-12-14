@@ -8,14 +8,14 @@ import {
   messages,
   sourceChunks,
   sources,
-  usageRepo,
-  workspaceTokenQuota,
+  requireTokenQuota,
   withTenant,
   type DbTransaction,
 } from "@repo/db";
 import { AppError } from "@repo/shared/errors";
 import { and, asc, desc, eq, or, sql, type SQL } from "drizzle-orm";
 import { requireNotebook } from "./notebooks";
+import { monthlyUsage } from "./monthly-usage";
 
 interface ChatScope {
   tenantId: string;
@@ -90,18 +90,7 @@ function readChunks(tx: DbTransaction, scope: ChatScope, filter?: SQL) {
 export function loadChatSelection(scope: ChatScope, threshold: number) {
   return withTenant(scope.tenantId, async (tx) => {
     await requireNotebook(tx, scope.notebookId);
-    const now = new Date();
-    const month = new Date(
-      Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1),
-    );
-    const quota = await workspaceTokenQuota(tx);
-    const usage = await usageRepo.totalsSince(tx, month);
-    if (usage.inputTokens + usage.outputTokens >= BigInt(quota))
-      throw new AppError(
-        "QUOTA_EXCEEDED",
-        "The workspace token quota has been reached.",
-        429,
-      );
+    await requireTokenQuota(tx, monthlyUsage());
     const selected = await selectedSources(tx, scope);
     const history = await tx
       .select({ role: messages.role, content: messages.content })

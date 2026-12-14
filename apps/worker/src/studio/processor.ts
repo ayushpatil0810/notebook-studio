@@ -7,9 +7,11 @@ import {
 import {
   artifacts,
   artifactsRepo,
+  requireTokenQuota,
   usageRepo,
   type createTenantDatabase,
   type DbTransaction,
+  type MonthlyUsage,
 } from "@repo/db";
 import {
   artifactPayloadSchemas,
@@ -62,6 +64,7 @@ interface AudioMaster {
 
 export interface StudioDependencies {
   db: TenantDb;
+  counters?: MonthlyUsage;
   delimiterSecret: string;
   tokenThreshold: number;
   models(meter: (usage: StudioMeter) => void): Models;
@@ -95,6 +98,7 @@ async function reserveAudio(
   tx: DbTransaction,
   artifactId: string,
   seconds: number,
+  counters?: MonthlyUsage,
 ) {
   const [limits] = await tx.execute<{ available: number | null }>(
     sql`SELECT public.current_workspace_audio_quota() AS available`,
@@ -112,10 +116,14 @@ async function reserveAudio(
         ne(artifacts.id, artifactId),
       ),
     );
-  const used = await usageRepo.totalsSince(tx, monthStart());
+  const since = monthStart();
+  const cached =
+    (await counters?.cached(tx.tenantId, since, "audio_seconds")) ?? 0n;
+  const used = await usageRepo.totalsSince(tx, since);
+  const consumed = used.audioSeconds > cached ? used.audioSeconds : cached;
   if (
     limits?.available == null ||
-    used.audioSeconds + BigInt(reservations?.seconds ?? 0) + BigInt(seconds) >
+    consumed + BigInt(reservations?.seconds ?? 0) + BigInt(seconds) >
       BigInt(limits.available)
   )
     throw new AppError(
@@ -193,7 +201,7 @@ export function createStudioProcessor(deps: StudioDependencies) {
         const current = await locked(tx, ref);
         if (current?.payload?.runId !== runId) return false;
         if (seconds !== undefined)
-          await reserveAudio(tx, ref.artifactId, seconds);
+          await reserveAudio(tx, ref.artifactId, seconds, deps.counters);
         await artifactsRepo.update(tx, ref.notebookId, ref.artifactId, {
           status,
           payload: { runId, ...(data ? { approval: data } : {}) },
@@ -249,11 +257,17 @@ export function createStudioProcessor(deps: StudioDependencies) {
           });
         return true;
       });
-      if (ready) await deps.publish(ref, "ready");
+      if (ready) {
+        await deps.counters?.refresh(ref.tenantId);
+        await deps.publish(ref, "ready");
+      }
     }
 
     try {
       if (!approval) {
+        await deps.db.withTenant(ref.tenantId, (tx) =>
+          requireTokenQuota(tx, deps.counters),
+        );
         await deps.publish(ref, "generating");
         const evidence = await loadStudioEvidence(
           deps.db,

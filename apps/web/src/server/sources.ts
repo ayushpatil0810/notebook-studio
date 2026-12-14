@@ -2,37 +2,19 @@ import {
   dispatchRepo,
   sources,
   sourcesRepo,
-  usageRepo,
+  requireTokenQuota,
   withTenant,
-  workspaceTokenQuota,
   type DbTransaction,
 } from "@repo/db";
-import { AppError } from "@repo/shared/errors";
 import type { SourceObject } from "@repo/shared/ingestion";
 import { and, eq } from "drizzle-orm";
 import { parseInput } from "./api-input";
 import { deliverDispatch, dispatchKey } from "./dispatch";
 import { requireNotebook, routeUuid } from "./notebooks";
+import { monthlyUsage } from "./monthly-usage";
 
-export async function requireSourceQuota(tx: DbTransaction) {
-  const quota = await workspaceTokenQuota(tx);
-  const now = new Date();
-  const usage = await usageRepo.totalsSince(
-    tx,
-    new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)),
-  );
-  const used = usage.inputTokens + usage.outputTokens;
-  if (used >= BigInt(quota)) {
-    throw new AppError(
-      "QUOTA_EXCEEDED",
-      "Monthly token quota reached for your workspace.",
-      429,
-      {
-        limit: quota,
-        used: Number(used),
-      },
-    );
-  }
+export function requireSourceQuota(tx: DbTransaction) {
+  return requireTokenQuota(tx, monthlyUsage());
 }
 
 type InlineSource = { title: string } & (

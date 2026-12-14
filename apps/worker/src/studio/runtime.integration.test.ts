@@ -447,6 +447,10 @@ describe.runIf(process.env.STUDIO_INTEGRATION === "1")(
       expect(
         usage.find(({ operation }) => operation === "audio_tts"),
       ).toMatchObject({ audioSeconds: 8, provider: "fixture" });
+      const month = new Date().toISOString().slice(0, 7);
+      expect(await redis.get(`quota:${tenantId}:${month}:audio_seconds`)).toBe(
+        "8",
+      );
       const s3 = new S3Client({
         region: env.S3_REGION,
         ...(env.S3_ENDPOINT ? { endpoint: env.S3_ENDPOINT } : {}),

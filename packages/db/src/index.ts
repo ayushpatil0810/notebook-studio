@@ -9,6 +9,11 @@ export {
   type HybridSearchInput,
 } from "./hybrid-search.js";
 export { usageRepo } from "./repositories/usage.js";
+export {
+  createMonthlyUsage,
+  requireTokenQuota,
+  type MonthlyUsage,
+} from "./monthly-usage.js";
 export { artifactsRepo } from "./repositories/artifacts.js";
 export { messagesRepo } from "./repositories/messages.js";
 export { chunksRepo } from "./repositories/chunks.js";

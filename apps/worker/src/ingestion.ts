@@ -9,9 +9,11 @@ import {
   notebooksRepo,
   sources,
   sourcesRepo,
+  requireTokenQuota,
   usageRepo,
   type DbTransaction,
   type createTenantDatabase,
+  type MonthlyUsage,
 } from "@repo/db";
 import type { ScanUpload } from "@repo/security/clamav";
 import {
@@ -43,6 +45,7 @@ type WithTenant = ReturnType<typeof createTenantDatabase>["withTenant"];
 type ContentUpload = { bytes: Buffer; mime: string; kind: UploadKind };
 interface Dependencies {
   withTenant: WithTenant;
+  counters?: MonthlyUsage;
   storage: ReturnType<typeof createIngestionStorage>;
   malware: ScanUpload;
   scan: DocumentScanner;
@@ -244,6 +247,9 @@ export function createIngestionHandlers(deps: Dependencies) {
     const chunks = chunkDocument(assembled.markdown, assembled.segments);
     if (!chunks.length) throw invalid("Source contains no indexable text.");
     if (!(await stage(ref, "indexing"))) return;
+    await deps.withTenant(ref.tenantId, (tx) =>
+      requireTokenQuota(tx, deps.counters),
+    );
     const embedding = await deps.embed(
       chunks
         .filter(({ quarantined }) => !quarantined)
@@ -351,6 +357,7 @@ export function createIngestionHandlers(deps: Dependencies) {
             : 0,
       });
     });
+    await deps.counters?.refresh(ref.tenantId);
   }
 
   return {
@@ -407,6 +414,16 @@ export function createIngestionHandlers(deps: Dependencies) {
         !source.extractedMarkdown
       )
         return;
+      try {
+        await deps.withTenant(ref.tenantId, (tx) =>
+          requireTokenQuota(tx, deps.counters),
+        );
+      } catch (error) {
+        if (!(error instanceof AppError) || error.code !== "QUOTA_EXCEEDED")
+          throw error;
+        deps.audit("source.summary_quota_reached", ref);
+        return;
+      }
       const result = await deps.summarize(source.extractedMarkdown);
       const summary = scrubDocumentText(result.summary.summary);
       const suggestedQuestions =
@@ -442,6 +459,7 @@ export function createIngestionHandlers(deps: Dependencies) {
           outputTokens: result.outputTokens,
         });
       });
+      await deps.counters?.refresh(ref.tenantId);
       await deps.publish(ref, "ready");
     },
     async purge(ref: Pick<SourceObject, "tenantId" | "notebookId">) {

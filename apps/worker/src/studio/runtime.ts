@@ -7,7 +7,7 @@ import {
   createRedisProviderCircuit,
 } from "@repo/ai/models";
 import { createStudioModels } from "@repo/ai/studio-artifacts";
-import { createTenantDatabase } from "@repo/db";
+import { createMonthlyUsage, createTenantDatabase } from "@repo/db";
 import type { Env } from "@repo/shared/env";
 import { AppError } from "@repo/shared/errors";
 import { createGuardrailAlerts } from "@repo/shared/guardrail-alerts";
@@ -78,6 +78,9 @@ export function createStudioRuntime(
   );
   const process = createStudioProcessor({
     db,
+    counters: createMonthlyUsage(control, db.withTenant, () =>
+      warning("studio.usage_cache_unavailable"),
+    ),
     delimiterSecret: env.CACHE_DELIMITER_SECRET,
     tokenThreshold: env.LONG_CONTEXT_TOKEN_THRESHOLD,
     models:
